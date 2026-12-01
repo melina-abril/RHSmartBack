@@ -1,53 +1,51 @@
 # Base de datos de RH Smart · API
 
-La API usa Cloud Firestore mediante el SDK de administración. Las reglas niegan el acceso directo de clientes; las consultas se realizan a través del backend. El README de la raíz pertenece al backend y no se modifica desde esta capa.
+Cloud Firestore es la base compartida por la API. Este archivo está en `docs/README.md` porque el `README.md` de la raíz pertenece a la capa backend y no se modifica aquí.
 
-## Requisitos y emulador
+## Requisitos y arranque local
 
-Se necesita Node.js 24 o superior. Desde la raíz del repositorio:
+Se necesita Node.js 24 o superior. Para iniciar el emulador de Firestore en `127.0.0.1:8085`, con su panel en el puerto `4005`:
 
 ```sh
 npm install
 npm run emulator
 ```
 
-En otra terminal, carga los datos de ejemplo:
+En otra terminal, carga los scripts disponibles en orden de versión:
 
 ```sh
 npm run seed:emulator
 ```
 
-El emulador de Firestore escucha en `127.0.0.1:8085` y su panel está en el puerto `4005`. El runner aplica los scripts de `firestore/seeds` por versión y registra los aplicados en `_seedHistory`. Para comprobarlos en un emulador temporal, ejecuta `npm run test:seeds`.
+El runner `scripts/seed.js` registra cada script aplicado en `_seedHistory`. Para comprobar los scripts sin aplicarlos, usa `npm run check`. Los scripts ya aplicados no se modifican; los cambios de datos se incorporan con una versión nueva.
 
-## Colecciones y scripts
+## Scripts y colecciones
 
-| Script | Módulo | Colecciones |
+| Script | Módulo | Colecciones declaradas |
 |---|---|---|
-| `firestore/seeds/V2__employees.js` | Gestión de colaboradores | `employees`, `employeeAssignments`, `employeeMovements` |
+| `V2__employees.js` | employees | `employees`, `employeeAssignments`, `employeeMovements` |
+| `V3__clients_projects_assignments.js` | clients-projects-assignments | `employees`, `users`, `assignments`, `assignmentChanges` |
+| `V4__notifications.js` | notifications | `notifications`, `notificationSettings` |
+| `V5__administration.js` | administration | `roles`, `rolePermissions`, `roleChangeLogs` |
+| `V6__data_import.js` | data-import | `importJobs`, `importRecords` |
+| `V7__portal_access.js` | portal-access | `companies`, `portalAccounts` |
+| `V8__portal_home.js` | portal-home | `benefitPolicies`, `balanceMovements`, `portalRequests`, `calendarEvents`, `portalAnnouncements` |
+| `V9__employees_2.js` | employees-2 | `employees`, `employeeContracts` |
+| `V10__technical_profile.js` | technical-profile | `employees`, `technicalQualifications` |
+| `V11__benefits.js` | benefits | `benefitPolicies`, `benefitAssignments`, `benefitMovements` |
+| `V12__requests.js` | requests | `requests` |
+| `V13__overtime.js` | overtime | `overtimeRecords` |
+| `V14__calendar.js` | calendar | `holidays` |
+| `V15__announcements.js` | announcements | `announcements` |
 
-El módulo de pantalla principal no crea colecciones propias. Consulta `docs/collections/employees.md` para el esquema de las colecciones del módulo de colaboradores.
-
-## Administrador inicial
-
-Después de cargar los datos, crea la cuenta administradora con la herramienta fija del proyecto. Indica el correo y nombre deseados; la herramienta toma la contraseña de `ADMIN_PASSWORD` o genera una y la muestra una sola vez. No almacenes contraseñas en scripts de carga.
-
-```sh
-npm run create-admin:emulator -- --email=admin@example.com --name="Administrador de ejemplo"
-```
-
-Para un proyecto real, configura las credenciales de Google y usa `npm run create-admin -- --email=admin@example.com --name="Administrador de ejemplo"`. Para restablecer su contraseña, añade `--reset`.
+El módulo `dashboard` no tiene colecciones propias ni script de carga. Una colección puede figurar en más de un módulo cuando ambos la utilizan; consulta `docs/collections/` para conocer los campos que escribe cada script. No se han declarado colecciones compartidas en el core de esta generación.
 
 ## Conexión con el backend
 
-El backend escucha en el puerto `8080` y se conecta a Firestore mediante `FIREBASE_PROJECT_ID` y, en desarrollo, `FIRESTORE_EMULATOR_HOST`. Usa el mismo identificador de proyecto en ambas capas: `FIREBASE_PROJECT_ID=demo-app` y `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085` para el emulador. La configuración de ejemplo de estas variables está en el `.env.example` existente del backend; esta capa no lo reemplaza.
+El backend escucha en el puerto `8080`, bajo `/api`, y se conecta a Firestore mediante `FIREBASE_PROJECT_ID` y `FIRESTORE_EMULATOR_HOST`. Para el entorno local, configura `FIREBASE_PROJECT_ID=demo-app` y `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085` en el entorno del backend; su `.env.example` pertenece a esa capa. La API usa el SDK de administración, por lo que las reglas de acceso directo a Firestore permanecen cerradas.
 
-## Proyecto real
+## Administrador inicial y despliegue
 
-Configura `GOOGLE_APPLICATION_CREDENTIALS` y `FIREBASE_PROJECT_ID` para el proyecto de destino. Después ejecuta:
+Para crear el administrador inicial, ejecuta el script fijo `npm run create-admin -- --email=admin@example.com --name="Administrador" --role=<codigo-del-rol-administrador>` con el código de rol que acepte el backend. Usa `npm run create-admin:emulator -- --email=admin@example.com --name="Administrador" --role=<codigo-del-rol-administrador>` para el emulador. Define `ADMIN_PASSWORD` en el entorno o deja que el script genere una contraseña y la muestre una sola vez. Para restablecerla, utiliza la opción `--reset`. No guardes contraseñas en los scripts de carga.
 
-```sh
-npm run seed
-npm run deploy:firestore
-```
-
-El último comando despliega `firestore.rules` y `firestore.indexes.json`. Antes de añadir una consulta que filtre por un campo y ordene por otro, incorpora el índice compuesto correspondiente; los índices de un solo campo los crea Firestore automáticamente.
+Para un proyecto real, configura `GOOGLE_APPLICATION_CREDENTIALS` y `FIREBASE_PROJECT_ID` con valores propios, comprueba que Firebase CLI apunte al proyecto correcto y ejecuta `npm run seed`. Despliega las reglas e índices con `npm run deploy:firestore`. El archivo `.firebaserc` fijo apunta por defecto a `demo-app`: no despliegues con ese proyecto de ejemplo. Actualmente `firestore.indexes.json` no declara índices compuestos porque no se han proporcionado consultas que los requieran.
