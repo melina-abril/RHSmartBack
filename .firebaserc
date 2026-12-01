@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "demo-app"
+    "default": "demo-app",
+    "cola-dev": "rh-smart-portal-cola-dev"
   }
 }
