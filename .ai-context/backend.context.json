@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "layer": "backend",
   "kind": "features",
-  "generatedAt": "2026-12-01T13:41:28.528Z",
+  "generatedAt": "2026-12-01T13:50:18.334Z",
   "system": {
     "uid": "b4G48yPlV2PONTLST04C",
     "name": "RH Smart · API"
@@ -84,6 +84,213 @@
   ],
   "modules": [
     {
+      "moduleName": "clients-projects-assignments",
+      "title": "Clientes, proyectos y asignaciones",
+      "featureKeys": [
+        "97580718-c85c-44bb-bb88-6d0b6243ab67"
+      ],
+      "services": [
+        {
+          "method": "GET",
+          "path": "/api/clients-projects-assignments/clients",
+          "name": "listClients",
+          "description": "Lista paginada de clientes disponibles."
+        },
+        {
+          "method": "GET",
+          "path": "/api/clients-projects-assignments/clients/:id/countries",
+          "name": "listClientCountries",
+          "description": "Países vinculados al cliente."
+        },
+        {
+          "method": "GET",
+          "path": "/api/clients-projects-assignments/clients/:id/projects",
+          "name": "listClientProjects",
+          "description": "Proyectos del cliente, filtrables por país y disponibilidad."
+        },
+        {
+          "method": "GET",
+          "path": "/api/clients-projects-assignments/projects/:id/contacts",
+          "name": "listProjectContacts",
+          "description": "Referentes registrados para el proyecto."
+        },
+        {
+          "method": "GET",
+          "path": "/api/clients-projects-assignments/employees/:id/assignments",
+          "name": "listEmployeeAssignments",
+          "description": "Asignaciones vigentes e históricas del colaborador, con sus relaciones históricas."
+        },
+        {
+          "method": "GET",
+          "path": "/api/clients-projects-assignments/employees/:id/assignments/:assignmentId/changes",
+          "name": "listAssignmentChanges",
+          "description": "Antecedentes de creación, edición y finalización de una asignación."
+        },
+        {
+          "method": "POST",
+          "path": "/api/clients-projects-assignments/employees/:id/assignments",
+          "name": "createAssignment",
+          "description": "Valida las opciones y fechas y registra atómicamente la asignación y su antecedente."
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/clients-projects-assignments/employees/:id/assignments/:assignmentId",
+          "name": "updateAssignment",
+          "description": "Edita los campos permitidos sin cambiar de cliente o proyecto y conserva los valores anteriores."
+        },
+        {
+          "method": "POST",
+          "path": "/api/clients-projects-assignments/employees/:id/assignments/:assignmentId/finish",
+          "name": "finishAssignment",
+          "description": "Finaliza una asignación vigente y registra el cambio en la misma transacción."
+        }
+      ]
+    },
+    {
+      "moduleName": "notifications",
+      "title": "Notificaciones y recordatorios",
+      "featureKeys": [
+        "d370891d-d6b5-4a3c-8993-b1886093bce5"
+      ],
+      "services": [
+        {
+          "method": "GET",
+          "path": "/api/notifications",
+          "name": "listNotifications",
+          "description": "Historial paginado y filtrable de avisos, con destinatarios, estados y resultados de envío."
+        },
+        {
+          "method": "GET",
+          "path": "/api/notifications/automatic-delivery",
+          "name": "getAutomaticDeliveryStatus",
+          "description": "Devuelve el estado verificado de generación y envío; un fallo de lectura no se presenta como activo."
+        }
+      ]
+    },
+    {
+      "moduleName": "administration",
+      "title": "Administración de usuarios, roles y permisos",
+      "featureKeys": [
+        "3dc0c652-3898-48f6-9827-f686aefa8b40"
+      ],
+      "services": [
+        {
+          "method": "GET",
+          "path": "/api/administration/users",
+          "name": "listUsers",
+          "description": "Lista paginada de usuarios y sus roles."
+        },
+        {
+          "method": "POST",
+          "path": "/api/administration/users",
+          "name": "createUser",
+          "description": "Crea una cuenta con los roles autorizados."
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/administration/users/:id",
+          "name": "updateUserAccess",
+          "description": "Actualiza la activación y los roles de una cuenta sin dejar al sistema sin administrador activo."
+        },
+        {
+          "method": "GET",
+          "path": "/api/administration/roles",
+          "name": "listRoles",
+          "description": "Lista los roles predeterminados y personalizados."
+        },
+        {
+          "method": "POST",
+          "path": "/api/administration/roles",
+          "name": "createRole",
+          "description": "Crea un rol personalizado y registra la operación."
+        },
+        {
+          "method": "GET",
+          "path": "/api/administration/roles/:id/permissions",
+          "name": "listRolePermissions",
+          "description": "Devuelve las acciones y el alcance configurados para cada recurso del rol."
+        },
+        {
+          "method": "PUT",
+          "path": "/api/administration/roles/:id/permissions",
+          "name": "updateRolePermissions",
+          "description": "Actualiza permisos autorizados y registra los valores anteriores y nuevos."
+        },
+        {
+          "method": "GET",
+          "path": "/api/administration/roles/:id/changes",
+          "name": "listRoleChanges",
+          "description": "Lista paginada del historial de cambios del rol."
+        }
+      ]
+    },
+    {
+      "moduleName": "data-import",
+      "title": "Importación masiva de datos",
+      "featureKeys": [
+        "60cd8d51-b9bf-4956-8009-9d049a8d09b0"
+      ],
+      "services": [
+        {
+          "method": "GET",
+          "path": "/api/data-import/templates/:category",
+          "name": "getImportTemplate",
+          "description": "Devuelve la plantilla y los campos admitidos para la categoría."
+        },
+        {
+          "method": "POST",
+          "path": "/api/data-import/preview",
+          "name": "previewImport",
+          "description": "Registra la vista previa, la correspondencia de columnas y los problemas de cada fila."
+        },
+        {
+          "method": "GET",
+          "path": "/api/data-import/jobs",
+          "name": "listImportJobs",
+          "description": "Lista paginada de importaciones y sus resultados."
+        },
+        {
+          "method": "GET",
+          "path": "/api/data-import/jobs/:id",
+          "name": "getImportJob",
+          "description": "Consulta la vista previa o el resumen de un trabajo."
+        },
+        {
+          "method": "GET",
+          "path": "/api/data-import/jobs/:id/records",
+          "name": "listImportRecords",
+          "description": "Lista filas, diferencias, decisiones y errores del trabajo."
+        },
+        {
+          "method": "POST",
+          "path": "/api/data-import/jobs/:id/execute",
+          "name": "executeImport",
+          "description": "Verifica permisos y alcance, aplica únicamente las decisiones confirmadas y registra los resultados."
+        }
+      ]
+    },
+    {
+      "moduleName": "portal-access",
+      "title": "Habilitación por empresa y acceso al portal",
+      "featureKeys": [
+        "4fdc70e0-d11f-409f-81aa-e698260aaee5"
+      ],
+      "services": [
+        {
+          "method": "GET",
+          "path": "/api/portal-access/companies/:id",
+          "name": "getPortalCompany",
+          "description": "Devuelve el nombre de la empresa del contexto de acceso y la habilitación del portal."
+        },
+        {
+          "method": "POST",
+          "path": "/api/portal-access/login",
+          "name": "loginToPortal",
+          "description": "Verifica empresa, legajo y contraseña; un acceso válido debe quedar vinculado exclusivamente a esa empresa y ese legajo."
+        }
+      ]
+    },
+    {
       "moduleName": "dashboard",
       "title": "Pantalla principal",
       "featureKeys": [
@@ -144,6 +351,195 @@
   "backend": {
     "basePath": "/api",
     "endpoints": [
+      {
+        "moduleName": "clients-projects-assignments",
+        "method": "GET",
+        "path": "/api/clients-projects-assignments/clients",
+        "name": "listClients",
+        "description": "Lista paginada de clientes disponibles."
+      },
+      {
+        "moduleName": "clients-projects-assignments",
+        "method": "GET",
+        "path": "/api/clients-projects-assignments/clients/:id/countries",
+        "name": "listClientCountries",
+        "description": "Países vinculados al cliente."
+      },
+      {
+        "moduleName": "clients-projects-assignments",
+        "method": "GET",
+        "path": "/api/clients-projects-assignments/clients/:id/projects",
+        "name": "listClientProjects",
+        "description": "Proyectos del cliente, filtrables por país y disponibilidad."
+      },
+      {
+        "moduleName": "clients-projects-assignments",
+        "method": "GET",
+        "path": "/api/clients-projects-assignments/projects/:id/contacts",
+        "name": "listProjectContacts",
+        "description": "Referentes registrados para el proyecto."
+      },
+      {
+        "moduleName": "clients-projects-assignments",
+        "method": "GET",
+        "path": "/api/clients-projects-assignments/employees/:id/assignments",
+        "name": "listEmployeeAssignments",
+        "description": "Asignaciones vigentes e históricas del colaborador, con sus relaciones históricas."
+      },
+      {
+        "moduleName": "clients-projects-assignments",
+        "method": "GET",
+        "path": "/api/clients-projects-assignments/employees/:id/assignments/:assignmentId/changes",
+        "name": "listAssignmentChanges",
+        "description": "Antecedentes de creación, edición y finalización de una asignación."
+      },
+      {
+        "moduleName": "clients-projects-assignments",
+        "method": "POST",
+        "path": "/api/clients-projects-assignments/employees/:id/assignments",
+        "name": "createAssignment",
+        "description": "Valida las opciones y fechas y registra atómicamente la asignación y su antecedente."
+      },
+      {
+        "moduleName": "clients-projects-assignments",
+        "method": "PATCH",
+        "path": "/api/clients-projects-assignments/employees/:id/assignments/:assignmentId",
+        "name": "updateAssignment",
+        "description": "Edita los campos permitidos sin cambiar de cliente o proyecto y conserva los valores anteriores."
+      },
+      {
+        "moduleName": "clients-projects-assignments",
+        "method": "POST",
+        "path": "/api/clients-projects-assignments/employees/:id/assignments/:assignmentId/finish",
+        "name": "finishAssignment",
+        "description": "Finaliza una asignación vigente y registra el cambio en la misma transacción."
+      },
+      {
+        "moduleName": "notifications",
+        "method": "GET",
+        "path": "/api/notifications",
+        "name": "listNotifications",
+        "description": "Historial paginado y filtrable de avisos, con destinatarios, estados y resultados de envío."
+      },
+      {
+        "moduleName": "notifications",
+        "method": "GET",
+        "path": "/api/notifications/automatic-delivery",
+        "name": "getAutomaticDeliveryStatus",
+        "description": "Devuelve el estado verificado de generación y envío; un fallo de lectura no se presenta como activo."
+      },
+      {
+        "moduleName": "administration",
+        "method": "GET",
+        "path": "/api/administration/users",
+        "name": "listUsers",
+        "description": "Lista paginada de usuarios y sus roles."
+      },
+      {
+        "moduleName": "administration",
+        "method": "POST",
+        "path": "/api/administration/users",
+        "name": "createUser",
+        "description": "Crea una cuenta con los roles autorizados."
+      },
+      {
+        "moduleName": "administration",
+        "method": "PATCH",
+        "path": "/api/administration/users/:id",
+        "name": "updateUserAccess",
+        "description": "Actualiza la activación y los roles de una cuenta sin dejar al sistema sin administrador activo."
+      },
+      {
+        "moduleName": "administration",
+        "method": "GET",
+        "path": "/api/administration/roles",
+        "name": "listRoles",
+        "description": "Lista los roles predeterminados y personalizados."
+      },
+      {
+        "moduleName": "administration",
+        "method": "POST",
+        "path": "/api/administration/roles",
+        "name": "createRole",
+        "description": "Crea un rol personalizado y registra la operación."
+      },
+      {
+        "moduleName": "administration",
+        "method": "GET",
+        "path": "/api/administration/roles/:id/permissions",
+        "name": "listRolePermissions",
+        "description": "Devuelve las acciones y el alcance configurados para cada recurso del rol."
+      },
+      {
+        "moduleName": "administration",
+        "method": "PUT",
+        "path": "/api/administration/roles/:id/permissions",
+        "name": "updateRolePermissions",
+        "description": "Actualiza permisos autorizados y registra los valores anteriores y nuevos."
+      },
+      {
+        "moduleName": "administration",
+        "method": "GET",
+        "path": "/api/administration/roles/:id/changes",
+        "name": "listRoleChanges",
+        "description": "Lista paginada del historial de cambios del rol."
+      },
+      {
+        "moduleName": "data-import",
+        "method": "GET",
+        "path": "/api/data-import/templates/:category",
+        "name": "getImportTemplate",
+        "description": "Devuelve la plantilla y los campos admitidos para la categoría."
+      },
+      {
+        "moduleName": "data-import",
+        "method": "POST",
+        "path": "/api/data-import/preview",
+        "name": "previewImport",
+        "description": "Registra la vista previa, la correspondencia de columnas y los problemas de cada fila."
+      },
+      {
+        "moduleName": "data-import",
+        "method": "GET",
+        "path": "/api/data-import/jobs",
+        "name": "listImportJobs",
+        "description": "Lista paginada de importaciones y sus resultados."
+      },
+      {
+        "moduleName": "data-import",
+        "method": "GET",
+        "path": "/api/data-import/jobs/:id",
+        "name": "getImportJob",
+        "description": "Consulta la vista previa o el resumen de un trabajo."
+      },
+      {
+        "moduleName": "data-import",
+        "method": "GET",
+        "path": "/api/data-import/jobs/:id/records",
+        "name": "listImportRecords",
+        "description": "Lista filas, diferencias, decisiones y errores del trabajo."
+      },
+      {
+        "moduleName": "data-import",
+        "method": "POST",
+        "path": "/api/data-import/jobs/:id/execute",
+        "name": "executeImport",
+        "description": "Verifica permisos y alcance, aplica únicamente las decisiones confirmadas y registra los resultados."
+      },
+      {
+        "moduleName": "portal-access",
+        "method": "GET",
+        "path": "/api/portal-access/companies/:id",
+        "name": "getPortalCompany",
+        "description": "Devuelve el nombre de la empresa del contexto de acceso y la habilitación del portal."
+      },
+      {
+        "moduleName": "portal-access",
+        "method": "POST",
+        "path": "/api/portal-access/login",
+        "name": "loginToPortal",
+        "description": "Verifica empresa, legajo y contraseña; un acceso válido debe quedar vinculado exclusivamente a esa empresa y ese legajo."
+      },
       {
         "moduleName": "dashboard",
         "method": "GET",
@@ -217,6 +613,13 @@
     ],
     "authEndpoints": [
       {
+        "moduleName": "portal-access",
+        "method": "POST",
+        "path": "/api/portal-access/login",
+        "name": "loginToPortal",
+        "description": "Verifica empresa, legajo y contraseña; un acceso válido debe quedar vinculado exclusivamente a esa empresa y ese legajo."
+      },
+      {
         "moduleName": "",
         "method": "POST",
         "path": "/api/auth/login",
@@ -244,7 +647,8 @@
       "FIRESTORE_EMULATOR_HOST",
       "FRONT_URL",
       "JWT_SECRET",
-      "NODE_ENV"
+      "NODE_ENV",
+      "PORT"
     ],
     "databaseEnvVars": [
       "FIREBASE_PROJECT_ID",
@@ -252,9 +656,9 @@
     ]
   },
   "relations": [
-    "Frontend: llama al backend en el puerto 8080 con el prefijo /api; consume SOLO los 10 endpoints de backend.endpoints con el mismo method y path.",
-    "Frontend: el inicio de sesión usa POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me.",
-    "Frontend: el backend habilita CORS con las variables FIREBASE_PROJECT_ID, FIRESTORE_EMULATOR_HOST, FRONT_URL, JWT_SECRET, NODE_ENV; el origen del front tiene que estar ahí.",
+    "Frontend: llama al backend en el puerto 8080 con el prefijo /api; consume SOLO los 37 endpoints de backend.endpoints con el mismo method y path.",
+    "Frontend: el inicio de sesión usa POST /api/portal-access/login, POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me.",
+    "Frontend: el backend habilita CORS con las variables FIREBASE_PROJECT_ID, FIRESTORE_EMULATOR_HOST, FRONT_URL, JWT_SECRET, NODE_ENV, PORT; el origen del front tiene que estar ahí.",
     "Base de datos: el backend se conecta con las variables FIREBASE_PROJECT_ID, FIRESTORE_EMULATOR_HOST (mismos nombres en el .env.example de la base)."
   ],
   "readme": "# RH Smart · API\n\nAPI compartida para Gestión de RR.HH y el Portal del colaborador.\n\n## Requisitos\n\n- Node.js 24 o superior.\n- Cloud Firestore disponible. Para desarrollo, levanta el emulador siguiendo el README de la capa database.\n\n## Configuración\n\nConsulta `.env.example` para las variables de conexión a Firestore y de sesión que lee la aplicación. `PORT` tiene como valor predeterminado `8080`. Configura el origen del frontend mediante `FRONT_URL` según el ejemplo de entorno.\n\nEn producción, configura `NODE_ENV=production` y un `JWT_SECRET` obligatorio de al menos 32 caracteres aleatorios. No incluyas secretos en el repositorio.\n\n## Arranque\n\n```sh\nnpm install\nnpm run dev\n```\n\nPara compilar y ejecutar:\n\n```sh\nnpm run build\nnpm start\n```\n\n## Endpoints disponibles\n\n- `GET /api/health`: estado de la API.\n- `POST /api/auth/login`: inicio de sesión.\n- `POST /api/auth/logout`: cierre de sesión.\n- `GET /api/auth/me`: usuario de la sesión actual.\n\nLos módulos de negocio se incorporarán en generaciones posteriores. Consulta el README de la capa database para crear el primer usuario; esta estructura no carga usuarios de ejemplo.\n"
