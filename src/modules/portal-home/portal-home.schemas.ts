@@ -1,8 +1,13 @@
-export const BALANCE_CATEGORIES = ['VACATION', 'STUDY', 'RELOCATION'] as const;
-export type BalanceCategory = (typeof BALANCE_CATEGORIES)[number];
+import { z } from 'zod';
+
+/** Inicio identifica al colaborador exclusivamente mediante la sesión. */
+export const portalSummaryQuerySchema = z.object({}).strict();
+
+export const PORTAL_BALANCE_CATEGORIES = ['VACATION', 'STUDY', 'RELOCATION'] as const;
+export type PortalBalanceCategory = (typeof PORTAL_BALANCE_CATEGORIES)[number];
 
 export interface PortalBalanceResponse {
-  category: BalanceCategory;
+  category: PortalBalanceCategory;
   assignedDays: number;
   usedDays: number;
   availableDays: number;
@@ -14,7 +19,7 @@ export interface VacationExpiryResponse {
   year: number;
 }
 
-export interface PortalRequestResponse {
+export interface PortalRequestSummaryResponse {
   id: string;
   category: string;
   startDate: string;
@@ -23,27 +28,26 @@ export interface PortalRequestResponse {
   status: string;
 }
 
-export interface CalendarEventResponse {
+export interface CalendarEventSummaryResponse {
   id: string;
   date: string;
   name: string;
   type: string;
 }
 
-export interface PortalAnnouncementResponse {
+export interface PortalAnnouncementSummaryResponse {
   id: string;
   publishedAt: string;
   title: string;
   summary: string;
 }
 
-/** Un saldo null significa que no hay política disponible; no equivale a cero días. */
-export interface PortalHomeResponse {
+export interface PortalSummaryResponse {
   referenceDate: string;
   name: string;
-  balances: Record<BalanceCategory, PortalBalanceResponse | null>;
+  balances: Record<PortalBalanceCategory, PortalBalanceResponse | null>;
   vacationExpiry: VacationExpiryResponse | null;
-  latestRequest: PortalRequestResponse | null;
-  nextCalendarEvent: CalendarEventResponse | null;
-  latestAnnouncement: PortalAnnouncementResponse | null;
+  latestRequest: PortalRequestSummaryResponse | null;
+  nextCalendarEvent: CalendarEventSummaryResponse | null;
+  latestAnnouncement: PortalAnnouncementSummaryResponse | null;
 }

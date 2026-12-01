@@ -16,7 +16,7 @@ export const apiRouter = Router();
 
 apiRouter.use('/portal-home', portalHomeRouter);
 apiRouter.use('/employees-2', employees2Router);
-apiRouter.use('/technical-profile', technicalProfileRouter);
+apiRouter.use('/technical-qualifications', technicalProfileRouter);
 apiRouter.use('/benefits', benefitsRouter);
 apiRouter.use('/requests', requestsRouter);
 apiRouter.use('/clients-projects-assignments', clientsProjectsAssignmentsRouter);

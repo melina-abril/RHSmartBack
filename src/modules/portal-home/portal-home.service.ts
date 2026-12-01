@@ -1,104 +1,107 @@
 import type { CurrentUser } from '../../shared/auth/current-user.js';
 import { toIsoDateTime } from '../../shared/db/db-utils.js';
 import { ForbiddenError } from '../../shared/errors/http-errors.js';
-import { portalHomeRepository } from './portal-home.repository.js';
-import type { BalanceMovement, CalendarEvent, PortalAnnouncement, PortalRequest } from './portal-home.repository.js';
-import { BALANCE_CATEGORIES } from './portal-home.schemas.js';
-import type { BalanceCategory, PortalBalanceResponse, PortalHomeResponse } from './portal-home.schemas.js';
+import { portalHomeRepository, type BalanceMovement, type PortalRequest } from './portal-home.repository.js';
+import {
+  PORTAL_BALANCE_CATEGORIES,
+  type PortalBalanceCategory,
+  type PortalBalanceResponse,
+  type PortalSummaryResponse,
+} from './portal-home.schemas.js';
 
-const timestampMillis = (value: { toMillis(): number }): number => value.toMillis();
+const approvedDays = (requests: PortalRequest[], category: PortalBalanceCategory, year: number): number =>
+  requests.filter((request) => request.category === category && request.status === 'APPROVED'
+    && request.startDate.toDate().getUTCFullYear() === year)
+    .reduce((days, request) => {
+      const start = request.startDate.toMillis();
+      const end = request.endDate.toMillis();
+      return days + Math.max(0, Math.floor((end - start) / 86_400_000) + 1);
+    }, 0);
+
+const balanceFor = (
+  category: PortalBalanceCategory,
+  assignedDays: number | undefined,
+  movements: BalanceMovement[],
+  requests: PortalRequest[],
+  year: number,
+): PortalBalanceResponse | null => {
+  if (assignedDays === undefined) return null;
+  const usedMovements = movements.filter((movement) => movement.category === category && movement.kind === 'USED');
+  // Las aprobaciones pueden estar reflejadas en movimientos: no se cuentan dos veces.
+  const usedDays = usedMovements.length > 0
+    ? usedMovements.reduce((total, movement) => total + movement.days, 0)
+    : approvedDays(requests, category, year);
+  return { category, assignedDays, usedDays, availableDays: Math.max(0, assignedDays - usedDays) };
+};
 
 export const portalHomeService = {
-  async get(user: CurrentUser): Promise<PortalHomeResponse> {
-    const identity = await portalHomeRepository.findIdentity(user.id);
-    if (!identity) throw new ForbiddenError('No tienes un legajo vinculado a un portal habilitado.');
-
-    const reference = new Date();
-    const year = reference.getUTCFullYear();
-    const { policies, movements, requests, events, announcements } =
-      await portalHomeRepository.findSummaryDocuments(identity);
-
-    const balances = {} as Record<BalanceCategory, PortalBalanceResponse | null>;
-    for (const category of BALANCE_CATEGORIES) {
-      const policy = policies.find((item) => item.year === year && item.category === category);
-      if (!policy) {
-        balances[category] = null;
-        continue;
-      }
-
-      const usedMovements = movements.filter((item) =>
-        item.year === year && item.category === category && item.kind === 'USED');
-      const recordedDays = usedMovements.reduce((total, item) => total + item.days, 0);
-      // En ausencia de movimientos de uso, las solicitudes aprobadas aportan el descuento.
-      const approvedDays = usedMovements.length === 0
-        ? requests.filter((item) => item.category === category && item.status === 'APPROVED' &&
-            item.startDate.toDate().getUTCFullYear() === year)
-          .reduce((total, item) => {
-            const start = Date.UTC(item.startDate.toDate().getUTCFullYear(),
-              item.startDate.toDate().getUTCMonth(), item.startDate.toDate().getUTCDate());
-            const end = Date.UTC(item.endDate.toDate().getUTCFullYear(),
-              item.endDate.toDate().getUTCMonth(), item.endDate.toDate().getUTCDate());
-            return total + Math.max(0, Math.floor((end - start) / 86_400_000) + 1);
-          }, 0)
-        : 0;
-      const usedDays = recordedDays + approvedDays;
-      balances[category] = {
-        category,
-        assignedDays: policy.assignedDays,
-        usedDays,
-        availableDays: Math.max(0, policy.assignedDays - usedDays),
-      };
+  async getSummary(user: CurrentUser): Promise<PortalSummaryResponse> {
+    const account = await portalHomeRepository.findAccountByUserId(user.id);
+    if (!account?.active || !account.companyCode || !account.employeeNumber) {
+      throw new ForbiddenError('Tu sesión no está vinculada a un legajo habilitado.');
     }
+    const company = await portalHomeRepository.findCompany(account.companyCode);
+    if (!company?.portalEnabled) throw new ForbiddenError('El portal no está habilitado para tu empresa.');
 
-    const vacation = balances.VACATION;
-    const nextExpiry: BalanceMovement | undefined = movements
-      .filter((item) => item.category === 'VACATION' && item.kind === 'EXPIRY_BUCKET' &&
-        item.expiresAt !== null && item.expiresAt.toMillis() >= reference.getTime())
+    const now = new Date();
+    const year = now.getUTCFullYear();
+    const { companyCode, employeeNumber } = account;
+    const [policies, movements, requests, events, announcements] = await Promise.all([
+      portalHomeRepository.findPolicies(companyCode, year),
+      portalHomeRepository.findMovements(companyCode, employeeNumber, year),
+      portalHomeRepository.findRequests(companyCode, employeeNumber),
+      portalHomeRepository.findEvents(companyCode, employeeNumber),
+      portalHomeRepository.findAnnouncements(companyCode, employeeNumber),
+    ]);
+
+    const vacationPolicy = policies.find((policy) => policy.category === 'VACATION');
+    const studyPolicy = policies.find((policy) => policy.category === 'STUDY');
+    const relocationPolicy = policies.find((policy) => policy.category === 'RELOCATION');
+    const balances: Record<PortalBalanceCategory, PortalBalanceResponse | null> = {
+      VACATION: balanceFor(PORTAL_BALANCE_CATEGORIES[0], vacationPolicy?.assignedDays, movements, requests, year),
+      STUDY: balanceFor(PORTAL_BALANCE_CATEGORIES[1], studyPolicy?.assignedDays, movements, requests, year),
+      RELOCATION: balanceFor(PORTAL_BALANCE_CATEGORIES[2], relocationPolicy?.assignedDays, movements, requests, year),
+    };
+
+    const expiry = movements.filter((movement) => movement.category === 'VACATION'
+      && movement.kind === 'EXPIRY_BUCKET' && movement.expiresAt !== null
+      && movement.expiresAt.toMillis() >= now.getTime())
       .sort((a, b) => (a.expiresAt?.toMillis() ?? 0) - (b.expiresAt?.toMillis() ?? 0))[0];
-    const expiryDate = nextExpiry?.expiresAt?.toDate();
-    const vacationExpiry = vacation && nextExpiry && expiryDate && vacation.availableDays > 0
-      ? {
-          days: Math.min(nextExpiry.days, vacation.availableDays),
-          month: expiryDate.getUTCMonth() + 1,
-          year: expiryDate.getUTCFullYear(),
-        }
-      : null;
-
-    const latest: PortalRequest | undefined = [...requests]
-      .sort((a, b) => timestampMillis(b.submittedAt) - timestampMillis(a.submittedAt))[0];
-    const upcoming: CalendarEvent | undefined = events
-      .filter((item) => item.date.toMillis() >= reference.getTime() &&
-        (item.type === 'HOLIDAY' ||
-          (item.type === 'APPROVED_ABSENCE' && item.employeeNumber === identity.employeeNumber)))
-      .sort((a, b) => timestampMillis(a.date) - timestampMillis(b.date))[0];
-    const announcement: PortalAnnouncement | undefined = [...announcements]
-      .filter((item) => item.publishedAt.toMillis() <= reference.getTime())
-      .sort((a, b) => timestampMillis(b.publishedAt) - timestampMillis(a.publishedAt))[0];
+    const expiryDate = expiry?.expiresAt?.toDate();
+    const expiringDays = Math.min(balances.VACATION?.availableDays ?? 0, expiry?.days ?? 0);
+    const latestRequest = [...requests].sort((a, b) => b.submittedAt.toMillis() - a.submittedAt.toMillis())[0];
+    const nextEvent = events.filter((event) => event.date.toMillis() >= now.getTime())
+      .sort((a, b) => a.date.toMillis() - b.date.toMillis())[0];
+    const latestAnnouncement = [...announcements]
+      .filter((announcement) => announcement.publishedAt.toMillis() <= now.getTime())
+      .sort((a, b) => b.publishedAt.toMillis() - a.publishedAt.toMillis())[0];
 
     return {
-      referenceDate: reference.toISOString().slice(0, 10),
+      referenceDate: now.toISOString().slice(0, 10),
       name: user.name,
       balances,
-      vacationExpiry,
-      latestRequest: latest ? {
-        id: latest.id,
-        category: latest.category,
-        startDate: latest.startDate.toDate().toISOString().slice(0, 10),
-        endDate: latest.endDate.toDate().toISOString().slice(0, 10),
-        submittedAt: toIsoDateTime(latest.submittedAt),
-        status: latest.status,
+      vacationExpiry: expiryDate && expiringDays > 0
+        ? { days: expiringDays, month: expiryDate.getUTCMonth() + 1, year: expiryDate.getUTCFullYear() }
+        : null,
+      latestRequest: latestRequest ? {
+        id: latestRequest.id,
+        category: latestRequest.category,
+        startDate: latestRequest.startDate.toDate().toISOString().slice(0, 10),
+        endDate: latestRequest.endDate.toDate().toISOString().slice(0, 10),
+        submittedAt: toIsoDateTime(latestRequest.submittedAt),
+        status: latestRequest.status,
       } : null,
-      nextCalendarEvent: upcoming ? {
-        id: upcoming.id,
-        date: upcoming.date.toDate().toISOString().slice(0, 10),
-        name: upcoming.name,
-        type: upcoming.type,
+      nextCalendarEvent: nextEvent ? {
+        id: nextEvent.id,
+        date: nextEvent.date.toDate().toISOString().slice(0, 10),
+        name: nextEvent.name,
+        type: nextEvent.type,
       } : null,
-      latestAnnouncement: announcement ? {
-        id: announcement.id,
-        publishedAt: toIsoDateTime(announcement.publishedAt),
-        title: announcement.title,
-        summary: announcement.summary,
+      latestAnnouncement: latestAnnouncement ? {
+        id: latestAnnouncement.id,
+        publishedAt: toIsoDateTime(latestAnnouncement.publishedAt),
+        title: latestAnnouncement.title,
+        summary: latestAnnouncement.summary,
       } : null,
     };
   },
