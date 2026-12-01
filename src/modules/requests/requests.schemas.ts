@@ -4,16 +4,15 @@ import { pageQuerySchema } from '../../shared/http/page.js';
 export const REQUEST_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] as const;
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
-export const REQUEST_TYPES = ['VACATION', 'PERSONAL_LEAVE'] as const;
-export type RequestType = (typeof REQUEST_TYPES)[number];
-
-export const requestListQuerySchema = pageQuerySchema;
+export const requestListQuerySchema = pageQuerySchema.extend({
+  section: z.enum(['PENDING', 'HISTORY'], { error: 'Selecciona una sección válida.' }).optional(),
+});
 export type RequestListQuery = z.output<typeof requestListQuerySchema>;
 
 export interface RequestResponse {
   id: string;
   requestNumber: string;
-  type: RequestType;
+  type: string;
   submittedAt: string;
   startDate: string;
   endDate: string;
@@ -25,5 +24,6 @@ export interface RequestResponse {
 }
 
 export interface RequestFormAccessResponse {
-  authorized: true;
+  available: boolean;
+  url: string | null;
 }

@@ -1,71 +1,87 @@
 import type { CurrentUser } from '../../shared/auth/current-user.js';
 import { toIsoDateTime } from '../../shared/db/db-utils.js';
-import { ForbiddenError, NotFoundError } from '../../shared/errors/http-errors.js';
+import { ForbiddenError, NotFoundError, UnauthorizedError } from '../../shared/errors/http-errors.js';
 import { employees2Repository, type Employee, type EmployeeContract } from './employees-2.repository.js';
-import type { ContractMetadataResponse, EmployeeProfileResponse } from './employees-2.schemas.js';
+import type { ContractFileResponse, EmployeeProfileResponse } from './employees-2.schemas.js';
 
-const textOrNull = (value: string | null | undefined): string | null => value ?? null;
+const optionalText = (value: string | null | undefined): string | null => value || null;
 
-const contractMetadata = (contract: EmployeeContract): ContractMetadataResponse => ({
-  fileName: contract.fileName,
-  mimeType: contract.mimeType,
-  sizeBytes: contract.sizeBytes,
-  uploadedAt: contract.uploadedAt ? toIsoDateTime(contract.uploadedAt) : null,
-});
-
-const toResponse = (employee: Employee, contract: EmployeeContract | undefined): EmployeeProfileResponse => ({
-  id: employee.id,
-  companyId: employee.companyId,
-  employeeNumber: employee.employeeNumber ?? employee.id,
-  firstName: textOrNull(employee.firstName),
-  lastName: textOrNull(employee.lastName),
-  documentType: textOrNull(employee.documentType),
-  documentNumber: textOrNull(employee.documentNumber),
-  birthDate: textOrNull(employee.birthDate),
-  email: textOrNull(employee.email),
-  phone: textOrNull(employee.phone),
-  address: textOrNull(employee.address),
-  companyName: textOrNull(employee.companyName),
-  position: textOrNull(employee.position),
-  department: textOrNull(employee.department),
-  hireDate: textOrNull(employee.hireDate),
-  employmentStatus: textOrNull(employee.employmentStatus),
-  workMode: textOrNull(employee.workMode),
-  clientName: textOrNull(employee.clientName),
-  projectName: textOrNull(employee.projectName),
-  contract: contract && contract.storagePath ? contractMetadata(contract) : null,
-});
-
-const ownEmployee = async (user: CurrentUser): Promise<Employee> => {
-  const employee = await employees2Repository.findEmployeeByUserId(user.id);
-  if (!employee || !employee.companyId || !employee.employeeNumber) {
-    throw new ForbiddenError('Tu sesión no está vinculada a un legajo y una empresa válidos.');
-  }
-  return employee;
+const contractDate = (value: EmployeeContract['uploadedAt']): string | null => {
+  if (value === null) return null;
+  return typeof value === 'string' ? value : toIsoDateTime(value);
 };
 
-export interface ContractFile {
-  contents: Buffer;
-  fileName: string;
-  mimeType: string;
-}
+const toResponse = (
+  employee: Employee,
+  companyName: string | null,
+  contract: EmployeeContract | undefined,
+): EmployeeProfileResponse => ({
+  id: employee.id,
+  companyId: employee.companyId,
+  companyName,
+  employeeNumber: optionalText(employee.employeeNumber),
+  firstName: optionalText(employee.firstName),
+  lastName: optionalText(employee.lastName),
+  position: optionalText(employee.position),
+  employmentStatus: optionalText(employee.employmentStatus),
+  documentType: optionalText(employee.documentType),
+  documentNumber: optionalText(employee.documentNumber),
+  birthDate: optionalText(employee.birthDate),
+  email: optionalText(employee.email),
+  phone: optionalText(employee.phone),
+  address: optionalText(employee.address),
+  area: optionalText(employee.area),
+  hireDate: optionalText(employee.hireDate),
+  workMode: optionalText(employee.workMode),
+  clientName: optionalText(employee.clientName),
+  projectName: optionalText(employee.projectName),
+  contract: contract && contract.storagePath ? {
+    fileName: optionalText(contract.fileName),
+    mimeType: optionalText(contract.mimeType),
+    sizeBytes: contract.sizeBytes ?? null,
+    uploadedAt: contractDate(contract.uploadedAt),
+  } : null,
+});
+
+/** La identificación se obtiene exclusivamente de la cuenta vinculada a la sesión. */
+const resolveOwnLegajo = async (user: CurrentUser): Promise<{
+  employee: Employee;
+  companyName: string | null;
+}> => {
+  const account = await employees2Repository.findAccountByUserId(user.id);
+  if (!account || account.userId !== user.id || !account.active || !account.companyId || !account.employeeId) {
+    throw new UnauthorizedError('No hay un legajo válido vinculado a tu sesión.');
+  }
+
+  const company = await employees2Repository.findCompany(account.companyId);
+  if (!company || company.active === false ||
+    (company.portalEnabled !== true && !company.enabledModules?.includes('employees-2'))) {
+    throw new ForbiddenError('Tu empresa no tiene habilitado el acceso a estos datos.');
+  }
+
+  const employee = await employees2Repository.findEmployee(account.employeeId);
+  if (!employee || employee.companyId !== account.companyId) {
+    throw new UnauthorizedError('No hay un legajo válido vinculado a tu sesión.');
+  }
+  return { employee, companyName: optionalText(company.name) };
+};
 
 export const employees2Service = {
   async getMyEmployeeProfile(user: CurrentUser): Promise<EmployeeProfileResponse> {
-    const employee = await ownEmployee(user);
+    const { employee, companyName } = await resolveOwnLegajo(user);
     const contract = await employees2Repository.findContract(employee.id, employee.companyId);
-    return toResponse(employee, contract);
+    return toResponse(employee, companyName, contract);
   },
 
-  async getMyContract(user: CurrentUser): Promise<ContractFile> {
-    const employee = await ownEmployee(user);
+  async getMyContractFile(user: CurrentUser): Promise<ContractFileResponse> {
+    const { employee } = await resolveOwnLegajo(user);
     const contract = await employees2Repository.findContract(employee.id, employee.companyId);
     if (!contract?.storagePath) {
       throw new NotFoundError('No hay un contrato disponible en tu legajo.');
     }
-    const contents = await employees2Repository.readContractFile(contract.storagePath);
+    const content = await employees2Repository.downloadContract(contract.storagePath);
     return {
-      contents,
+      content,
       fileName: contract.fileName || 'contrato',
       mimeType: contract.mimeType || 'application/octet-stream',
     };

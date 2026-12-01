@@ -1,10 +1,11 @@
 import type { Timestamp } from 'firebase-admin/firestore';
 import { db } from '../../config/database.js';
 import { withId } from '../../shared/db/db-utils.js';
+import type { PortalBalanceCategory } from './portal-home.schemas.js';
 
 export interface BenefitPolicyDocument {
   companyCode: string;
-  category: string;
+  category: PortalBalanceCategory;
   year: number;
   assignedDays: number;
   createdAt: Timestamp;
@@ -15,7 +16,7 @@ export const BENEFIT_POLICIES_COLLECTION = { collectionName: 'benefitPolicies' }
 export interface BalanceMovementDocument {
   companyCode: string;
   employeeNumber: string;
-  category: string;
+  category: PortalBalanceCategory;
   year: number;
   kind: string;
   days: number;
@@ -61,74 +62,74 @@ export interface PortalAnnouncementDocument {
 export type PortalAnnouncement = PortalAnnouncementDocument & { id: string };
 export const PORTAL_ANNOUNCEMENTS_COLLECTION = { collectionName: 'portalAnnouncements' } as const;
 
-export interface PortalHomeDocuments {
-  policies: BenefitPolicy[];
-  movements: BalanceMovement[];
-  requests: PortalRequest[];
-  events: CalendarEvent[];
-  announcements: PortalAnnouncement[];
-}
-
-export interface PortalIdentity {
+/** Referencias de acceso: solo se leen para vincular la sesión al legajo y verificar la habilitación. */
+interface PortalAccountDocument {
+  userId: string;
   companyCode: string;
   employeeNumber: string;
+  active: boolean;
 }
+export type PortalAccount = PortalAccountDocument & { id: string };
 
-/** La vinculación con el legajo se consulta en portalAccounts; nunca se acepta del cliente. */
+interface CompanyDocument {
+  code: string;
+  portalEnabled: boolean;
+}
+export type PortalCompany = CompanyDocument & { id: string };
+
+const forEmployee = <T extends { companyCode: string; employeeNumber: string }>(
+  documents: T[], companyCode: string, employeeNumber: string,
+): T[] => documents.filter((item) => item.companyCode === companyCode && item.employeeNumber === employeeNumber);
+
 export const portalHomeRepository = {
-  async findIdentity(userId: string): Promise<PortalIdentity | undefined> {
-    const accounts = await db.collection('portalAccounts').where('userId', '==', userId).limit(2).get();
-    if (accounts.size !== 1) return undefined;
-
-    const account = accounts.docs[0]?.data();
-    if (!account || account.active !== true || typeof account.companyCode !== 'string' ||
-        !account.companyCode || typeof account.employeeNumber !== 'string' || !account.employeeNumber) {
-      return undefined;
-    }
-
-    const companies = await db.collection('companies').where('code', '==', account.companyCode).limit(2).get();
-    if (companies.size !== 1 || companies.docs[0]?.data().portalEnabled !== true) return undefined;
-
-    return { companyCode: account.companyCode, employeeNumber: account.employeeNumber };
+  async findAccountByUserId(userId: string): Promise<PortalAccount | undefined> {
+    const snapshot = await db.collection('portalAccounts').where('userId', '==', userId).limit(1).get();
+    const document = snapshot.docs[0];
+    return document ? withId<PortalAccountDocument>(document) : undefined;
   },
 
-  async findSummaryDocuments(identity: PortalIdentity): Promise<PortalHomeDocuments> {
-    const byCompany = (collectionName: string) =>
-      db.collection(collectionName).where('companyCode', '==', identity.companyCode).get();
+  async findCompany(code: string): Promise<PortalCompany | undefined> {
+    const snapshot = await db.collection('companies').where('code', '==', code).limit(1).get();
+    const document = snapshot.docs[0];
+    return document ? withId<CompanyDocument>(document) : undefined;
+  },
 
-    const [policies, movements, requests, events, announcements] = await Promise.all([
-      byCompany(BENEFIT_POLICIES_COLLECTION.collectionName),
-      byCompany(BALANCE_MOVEMENTS_COLLECTION.collectionName),
-      byCompany(PORTAL_REQUESTS_COLLECTION.collectionName),
-      byCompany(CALENDAR_EVENTS_COLLECTION.collectionName),
-      byCompany(PORTAL_ANNOUNCEMENTS_COLLECTION.collectionName),
-    ]);
+  async findPolicies(companyCode: string, year: number): Promise<BenefitPolicy[]> {
+    const snapshot = await db.collection(BENEFIT_POLICIES_COLLECTION.collectionName)
+      .where('companyCode', '==', companyCode).get();
+    return snapshot.docs.map((doc) => ({ ...(doc.data() as BenefitPolicyDocument), id: doc.id }))
+      .filter((policy) => policy.year === year);
+  },
 
-    const belongsToEmployee = (employeeNumber: string): boolean => employeeNumber === identity.employeeNumber;
-    const appliesToEmployee = (employeeNumber: string | null): boolean =>
-      employeeNumber === null || employeeNumber === identity.employeeNumber;
+  async findMovements(companyCode: string, employeeNumber: string, year: number): Promise<BalanceMovement[]> {
+    const snapshot = await db.collection(BALANCE_MOVEMENTS_COLLECTION.collectionName)
+      .where('employeeNumber', '==', employeeNumber).get();
+    return forEmployee(
+      snapshot.docs.map((doc) => ({ ...(doc.data() as BalanceMovementDocument), id: doc.id })),
+      companyCode, employeeNumber,
+    ).filter((movement) => movement.year === year);
+  },
 
-    return {
-      policies: policies.docs.flatMap((doc) => {
-        const item = withId<BenefitPolicyDocument>(doc);
-        return item ? [item] : [];
-      }),
-      movements: movements.docs.flatMap((doc) => {
-        const item = withId<BalanceMovementDocument>(doc);
-        return item && belongsToEmployee(item.employeeNumber) ? [item] : [];
-      }),
-      requests: requests.docs.flatMap((doc) => {
-        const item = withId<PortalRequestDocument>(doc);
-        return item && belongsToEmployee(item.employeeNumber) ? [item] : [];
-      }),
-      events: events.docs.flatMap((doc) => {
-        const item = withId<CalendarEventDocument>(doc);
-        return item && appliesToEmployee(item.employeeNumber) ? [item] : [];
-      }),
-      announcements: announcements.docs.flatMap((doc) => {
-        const item = withId<PortalAnnouncementDocument>(doc);
-        return item && appliesToEmployee(item.employeeNumber) ? [item] : [];
-      }),
-    };
+  async findRequests(companyCode: string, employeeNumber: string): Promise<PortalRequest[]> {
+    const snapshot = await db.collection(PORTAL_REQUESTS_COLLECTION.collectionName)
+      .where('employeeNumber', '==', employeeNumber).get();
+    return forEmployee(
+      snapshot.docs.map((doc) => ({ ...(doc.data() as PortalRequestDocument), id: doc.id })),
+      companyCode, employeeNumber,
+    );
+  },
+
+  async findEvents(companyCode: string, employeeNumber: string): Promise<CalendarEvent[]> {
+    const snapshot = await db.collection(CALENDAR_EVENTS_COLLECTION.collectionName)
+      .where('companyCode', '==', companyCode).get();
+    return snapshot.docs.map((doc) => ({ ...(doc.data() as CalendarEventDocument), id: doc.id }))
+      .filter((event) => event.employeeNumber === null || event.employeeNumber === employeeNumber);
+  },
+
+  async findAnnouncements(companyCode: string, employeeNumber: string): Promise<PortalAnnouncement[]> {
+    const snapshot = await db.collection(PORTAL_ANNOUNCEMENTS_COLLECTION.collectionName)
+      .where('companyCode', '==', companyCode).get();
+    return snapshot.docs.map((doc) => ({ ...(doc.data() as PortalAnnouncementDocument), id: doc.id }))
+      .filter((announcement) => announcement.employeeNumber === null || announcement.employeeNumber === employeeNumber);
   },
 };

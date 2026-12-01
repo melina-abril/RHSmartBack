@@ -1,5 +1,4 @@
-export const BENEFIT_UNITS = ['DAYS', 'MONEY'] as const;
-export type BenefitUnit = (typeof BENEFIT_UNITS)[number];
+export type BenefitUnit = 'DAYS' | 'MONEY';
 
 export interface BenefitResponse {
   id: string;
@@ -12,6 +11,6 @@ export interface BenefitResponse {
 }
 
 export interface MyBenefitsResponse {
-  referenceDate: string;
+  asOf: string;
   benefits: BenefitResponse[];
 }

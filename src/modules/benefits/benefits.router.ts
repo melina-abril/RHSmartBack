@@ -4,7 +4,7 @@ import { benefitsService } from './benefits.service.js';
 
 export const benefitsRouter = Router();
 
-/** GET /api/benefits: consulta exclusivamente los beneficios del legajo asociado a la sesión. */
+/** La empresa y el legajo se obtienen de la sesión; esta ruta no acepta identificadores del cliente. */
 benefitsRouter.get('/', async (_req, res) => {
-  res.json(await benefitsService.listMyBenefits(currentUser(res).id));
+  res.json(await benefitsService.getMyBenefits(currentUser(res).id));
 });

@@ -33,53 +33,67 @@ export interface BenefitMovementDocument {
 }
 export type BenefitMovement = BenefitMovementDocument & { id: string };
 
-export const BENEFIT_POLICIES_COLLECTION = { collectionName: 'benefitPolicies' } as const;
-export const BENEFIT_ASSIGNMENTS_COLLECTION = { collectionName: 'benefitAssignments' } as const;
-export const BENEFIT_MOVEMENTS_COLLECTION = { collectionName: 'benefitMovements' } as const;
-
 interface PortalAccountDocument {
   userId: string;
   employeeId: string;
   companyId: string;
   active: boolean;
 }
+export type PortalAccount = PortalAccountDocument & { id: string };
 
 interface CompanyDocument {
   portalEnabled: boolean;
 }
+export type Company = CompanyDocument & { id: string };
 
-export interface BenefitIdentity {
-  employeeId: string;
+interface EmployeeDocument {
   companyId: string;
 }
+export type Employee = EmployeeDocument & { id: string };
+
+export const BENEFIT_POLICIES_COLLECTION = { collectionName: 'benefitPolicies' } as const;
+export const BENEFIT_ASSIGNMENTS_COLLECTION = { collectionName: 'benefitAssignments' } as const;
+export const BENEFIT_MOVEMENTS_COLLECTION = { collectionName: 'benefitMovements' } as const;
+
+const policies = () => db.collection(BENEFIT_POLICIES_COLLECTION.collectionName);
+const assignments = () => db.collection(BENEFIT_ASSIGNMENTS_COLLECTION.collectionName);
+const movements = () => db.collection(BENEFIT_MOVEMENTS_COLLECTION.collectionName);
 
 export const benefitsRepository = {
-  /** Vincula el usuario autenticado con su legajo; el cliente nunca proporciona estos identificadores. */
-  async findIdentity(userId: string): Promise<BenefitIdentity | undefined> {
-    const accounts = await db.collection('portalAccounts').where('userId', '==', userId).limit(1).get();
-    const accountSnapshot = accounts.docs[0];
-    if (!accountSnapshot) return undefined;
-    const account = accountSnapshot.data() as PortalAccountDocument;
-    if (!account.active || !account.employeeId || !account.companyId) return undefined;
+  /** La vinculación del usuario se consulta exclusivamente con el id de la sesión. */
+  async findPortalAccount(userId: string): Promise<PortalAccount | undefined> {
+    const snapshot = await db.collection('portalAccounts').where('userId', '==', userId).limit(1).get();
+    const document = snapshot.docs[0];
+    return document ? withId<PortalAccountDocument>(document) : undefined;
+  },
 
-    const companySnapshot = await db.collection('companies').doc(account.companyId).get();
-    if (!companySnapshot.exists || !(companySnapshot.data() as CompanyDocument | undefined)?.portalEnabled) return undefined;
-    return { employeeId: account.employeeId, companyId: account.companyId };
+  async findCompany(id: string): Promise<Company | undefined> {
+    return withId<CompanyDocument>(await db.collection('companies').doc(id).get());
+  },
+
+  async findEmployee(id: string): Promise<Employee | undefined> {
+    return withId<EmployeeDocument>(await db.collection('employees').doc(id).get());
   },
 
   async findAssignments(employeeId: string): Promise<BenefitAssignment[]> {
-    const snapshot = await db.collection(BENEFIT_ASSIGNMENTS_COLLECTION.collectionName)
-      .where('employeeId', '==', employeeId).get();
-    return snapshot.docs.map((doc) => ({ ...(doc.data() as BenefitAssignmentDocument), id: doc.id }));
+    const snapshot = await assignments().where('employeeId', '==', employeeId).get();
+    return snapshot.docs.map((document) => ({ ...(document.data() as BenefitAssignmentDocument), id: document.id }));
   },
 
-  async findPolicy(id: string): Promise<BenefitPolicy | undefined> {
-    return withId<BenefitPolicyDocument>(await db.collection(BENEFIT_POLICIES_COLLECTION.collectionName).doc(id).get());
+  async findPolicies(ids: readonly string[]): Promise<BenefitPolicy[]> {
+    const documents = await Promise.all(ids.map((id) => policies().doc(id).get()));
+    return documents.flatMap((document) => {
+      const policy = withId<BenefitPolicyDocument>(document);
+      return policy ? [policy] : [];
+    });
   },
 
-  async findMovements(assignmentId: string): Promise<BenefitMovement[]> {
-    const snapshot = await db.collection(BENEFIT_MOVEMENTS_COLLECTION.collectionName)
-      .where('assignmentId', '==', assignmentId).get();
-    return snapshot.docs.map((doc) => ({ ...(doc.data() as BenefitMovementDocument), id: doc.id }));
+  async findMovements(assignmentIds: readonly string[]): Promise<BenefitMovement[]> {
+    const snapshots = await Promise.all(
+      assignmentIds.map((id) => movements().where('assignmentId', '==', id).get()),
+    );
+    return snapshots.flatMap((snapshot) =>
+      snapshot.docs.map((document) => ({ ...(document.data() as BenefitMovementDocument), id: document.id })),
+    );
   },
 };

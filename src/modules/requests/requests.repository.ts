@@ -1,14 +1,14 @@
-import type { Timestamp } from 'firebase-admin/firestore';
+import type { Query, Timestamp } from 'firebase-admin/firestore';
 import { db } from '../../config/database.js';
 import { countOf, withId } from '../../shared/db/db-utils.js';
 import { offsetOf } from '../../shared/http/page.js';
-import type { RequestListQuery, RequestStatus, RequestType } from './requests.schemas.js';
+import type { RequestListQuery, RequestStatus } from './requests.schemas.js';
 
 export interface RequestDocument {
   companyId: string;
   employeeId: string;
   requestNumber: string;
-  type: RequestType;
+  type: string;
   submittedAt: Timestamp;
   startDate: Timestamp;
   endDate: Timestamp;
@@ -22,52 +22,48 @@ export interface RequestDocument {
 
 export type EmployeeRequest = RequestDocument & { id: string };
 export const REQUESTS_COLLECTION = { collectionName: 'requests' } as const;
-const collection = () => db.collection(REQUESTS_COLLECTION.collectionName);
 
-export interface RequestIdentity {
+interface PortalAccountDocument {
+  userId: string;
+  companyId: string;
+  employeeId: string;
+  enabled: boolean;
+}
+
+interface CompanyDocument {
+  portalEnabled: boolean;
+}
+
+export interface RequestScope {
   companyId: string;
   employeeId: string;
 }
 
-const identifier = (value: unknown): string | null =>
-  typeof value === 'string' && value.trim().length > 0 ? value : null;
+const collection = () => db.collection(REQUESTS_COLLECTION.collectionName);
 
-/**
- * La identidad se obtiene del usuario autenticado, nunca de parámetros enviados por el cliente.
- * Estas consultas de acceso son necesarias para no exponer solicitudes de otro legajo.
- */
 export const requestsRepository = {
-  async findIdentity(userId: string): Promise<RequestIdentity | undefined> {
-    const snapshot = await db.collection('users').doc(userId).get();
-    const data = snapshot.data();
-    const companyId = identifier(data?.['companyId']);
-    const employeeId = identifier(data?.['employeeId']);
-    return companyId && employeeId ? { companyId, employeeId } : undefined;
+  /** Consulta de identidad de solo lectura: nunca permite que el cliente elija empresa o legajo. */
+  async findScopeForUser(userId: string): Promise<RequestScope | undefined> {
+    const accounts = await db.collection('portalAccounts').where('userId', '==', userId).limit(2).get();
+    if (accounts.size !== 1) return undefined;
+    const account = accounts.docs[0]?.data() as PortalAccountDocument | undefined;
+    if (!account || account.userId !== userId || account.enabled !== true || !account.companyId || !account.employeeId) {
+      return undefined;
+    }
+    const companySnapshot = await db.collection('companies').doc(account.companyId).get();
+    const company = companySnapshot.data() as CompanyDocument | undefined;
+    if (company?.portalEnabled !== true) return undefined;
+    return { companyId: account.companyId, employeeId: account.employeeId };
   },
 
-  async hasPortalAccess(identity: RequestIdentity): Promise<boolean> {
-    const [company, accounts] = await Promise.all([
-      db.collection('companies').doc(identity.companyId).get(),
-      db.collection('portalAccounts')
-        .where('companyId', '==', identity.companyId)
-        .where('employeeId', '==', identity.employeeId)
-        .limit(1)
-        .get(),
-    ]);
-    const companyData = company.data();
-    const accountData = accounts.docs[0]?.data();
-    return companyData?.['portalEnabled'] === true && accountData?.['active'] === true;
-  },
-
-  /** Índice compuesto: companyId, employeeId, submittedAt descendente. */
-  async findPage(
-    identity: RequestIdentity,
-    query: RequestListQuery,
-  ): Promise<{ items: EmployeeRequest[]; total: number }> {
-    const base = collection()
-      .where('companyId', '==', identity.companyId)
-      .where('employeeId', '==', identity.employeeId)
-      .orderBy('submittedAt', 'desc');
+  async findPage(scope: RequestScope, query: RequestListQuery): Promise<{ items: EmployeeRequest[]; total: number }> {
+    // Índice compuesto: companyId ASC, employeeId ASC, status ASC (si se filtra), submittedAt DESC.
+    let base: Query = collection()
+      .where('companyId', '==', scope.companyId)
+      .where('employeeId', '==', scope.employeeId);
+    if (query.section === 'PENDING') base = base.where('status', '==', 'PENDING');
+    if (query.section === 'HISTORY') base = base.where('status', 'in', ['APPROVED', 'REJECTED']);
+    base = base.orderBy('submittedAt', 'desc');
     const [snapshot, total] = await Promise.all([
       base.offset(offsetOf(query)).limit(query.size).get(),
       countOf(base),
@@ -78,9 +74,9 @@ export const requestsRepository = {
     };
   },
 
-  async findById(id: string, identity: RequestIdentity): Promise<EmployeeRequest | undefined> {
+  async findById(id: string, scope: RequestScope): Promise<EmployeeRequest | undefined> {
     const request = withId<RequestDocument>(await collection().doc(id).get());
-    if (!request || request.companyId !== identity.companyId || request.employeeId !== identity.employeeId) {
+    if (!request || request.companyId !== scope.companyId || request.employeeId !== scope.employeeId) {
       return undefined;
     }
     return request;
