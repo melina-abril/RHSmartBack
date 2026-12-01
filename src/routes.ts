@@ -1,4 +1,8 @@
 import { Router } from 'express';
+import { dashboardRouter } from './modules/dashboard/dashboard.router.js';
+import { employeesRouter } from './modules/employees/employees.router.js';
 
-// Los routers de los módulos se montan aquí cuando se generan.
 export const apiRouter = Router();
+
+apiRouter.use('/dashboard', dashboardRouter);
+apiRouter.use('/employees', employeesRouter);

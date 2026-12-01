@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "layer": "backend",
-  "kind": "structure",
-  "generatedAt": "2026-12-01T13:02:41.603Z",
+  "kind": "features",
+  "generatedAt": "2026-12-01T13:41:28.528Z",
   "system": {
     "uid": "b4G48yPlV2PONTLST04C",
     "name": "RH Smart · API"
@@ -82,11 +82,110 @@
       ]
     }
   ],
-  "modules": [],
+  "modules": [
+    {
+      "moduleName": "dashboard",
+      "title": "Pantalla principal",
+      "featureKeys": [
+        "b0a2b1be-b3b7-46e5-9e8c-f3b5d2f47df1"
+      ],
+      "services": [
+        {
+          "method": "GET",
+          "path": "/api/dashboard/summary",
+          "name": "getDashboardSummary",
+          "description": "Devuelve indicadores de colaboradores activos, solicitudes pendientes y próximos eventos calculados con los datos registrados."
+        }
+      ]
+    },
+    {
+      "moduleName": "employees",
+      "title": "Gestión de colaboradores",
+      "featureKeys": [
+        "fa70e22c-001d-4f88-b7a6-e71f7c252ae5",
+        "27c18bfb-402e-4596-9b4e-8054dfd66e47",
+        "2e5f236d-e30c-4e4f-9baa-9c536c43b2fe"
+      ],
+      "services": [
+        {
+          "method": "GET",
+          "path": "/api/employees",
+          "name": "listEmployees",
+          "description": "Devuelve una página de colaboradores con búsqueda por nombre o legajo y filtros opcionales de categoría, cliente, proyecto y estado."
+        },
+        {
+          "method": "GET",
+          "path": "/api/employees/:id",
+          "name": "getEmployee",
+          "description": "Devuelve los datos del colaborador y sus asignaciones y movimientos históricos; responde 404 si no existe."
+        },
+        {
+          "method": "POST",
+          "path": "/api/employees",
+          "name": "createEmployee",
+          "description": "Valida los datos y posibles duplicados, genera un legajo único y registra al colaborador como activo, con asignación inicial opcional."
+        },
+        {
+          "method": "POST",
+          "path": "/api/employees/:id/terminate",
+          "name": "terminateEmployee",
+          "description": "Registra el egreso sin borrar el legajo ni sus antecedentes."
+        },
+        {
+          "method": "POST",
+          "path": "/api/employees/:id/rehire",
+          "name": "rehireEmployee",
+          "description": "Registra el reingreso de un colaborador inactivo conservando su legajo e historial."
+        }
+      ]
+    }
+  ],
   "shared": [],
   "backend": {
     "basePath": "/api",
     "endpoints": [
+      {
+        "moduleName": "dashboard",
+        "method": "GET",
+        "path": "/api/dashboard/summary",
+        "name": "getDashboardSummary",
+        "description": "Devuelve indicadores de colaboradores activos, solicitudes pendientes y próximos eventos calculados con los datos registrados."
+      },
+      {
+        "moduleName": "employees",
+        "method": "GET",
+        "path": "/api/employees",
+        "name": "listEmployees",
+        "description": "Devuelve una página de colaboradores con búsqueda por nombre o legajo y filtros opcionales de categoría, cliente, proyecto y estado."
+      },
+      {
+        "moduleName": "employees",
+        "method": "GET",
+        "path": "/api/employees/:id",
+        "name": "getEmployee",
+        "description": "Devuelve los datos del colaborador y sus asignaciones y movimientos históricos; responde 404 si no existe."
+      },
+      {
+        "moduleName": "employees",
+        "method": "POST",
+        "path": "/api/employees",
+        "name": "createEmployee",
+        "description": "Valida los datos y posibles duplicados, genera un legajo único y registra al colaborador como activo, con asignación inicial opcional."
+      },
+      {
+        "moduleName": "employees",
+        "method": "POST",
+        "path": "/api/employees/:id/terminate",
+        "name": "terminateEmployee",
+        "description": "Registra el egreso sin borrar el legajo ni sus antecedentes."
+      },
+      {
+        "moduleName": "employees",
+        "method": "POST",
+        "path": "/api/employees/:id/rehire",
+        "name": "rehireEmployee",
+        "description": "Registra el reingreso de un colaborador inactivo conservando su legajo e historial."
+      },
       {
         "moduleName": "",
         "method": "GET",
@@ -141,7 +240,11 @@
     ],
     "entityTables": [],
     "corsEnvVars": [
-      "FRONT_URL"
+      "FIREBASE_PROJECT_ID",
+      "FIRESTORE_EMULATOR_HOST",
+      "FRONT_URL",
+      "JWT_SECRET",
+      "NODE_ENV"
     ],
     "databaseEnvVars": [
       "FIREBASE_PROJECT_ID",
@@ -149,9 +252,9 @@
     ]
   },
   "relations": [
-    "Frontend: llama al backend en el puerto 8080 con el prefijo /api; consume SOLO los 4 endpoints de backend.endpoints con el mismo method y path.",
+    "Frontend: llama al backend en el puerto 8080 con el prefijo /api; consume SOLO los 10 endpoints de backend.endpoints con el mismo method y path.",
     "Frontend: el inicio de sesión usa POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me.",
-    "Frontend: el backend habilita CORS con las variables FRONT_URL; el origen del front tiene que estar ahí.",
+    "Frontend: el backend habilita CORS con las variables FIREBASE_PROJECT_ID, FIRESTORE_EMULATOR_HOST, FRONT_URL, JWT_SECRET, NODE_ENV; el origen del front tiene que estar ahí.",
     "Base de datos: el backend se conecta con las variables FIREBASE_PROJECT_ID, FIRESTORE_EMULATOR_HOST (mismos nombres en el .env.example de la base)."
   ],
   "readme": "# RH Smart · API\n\nAPI compartida para Gestión de RR.HH y el Portal del colaborador.\n\n## Requisitos\n\n- Node.js 24 o superior.\n- Cloud Firestore disponible. Para desarrollo, levanta el emulador siguiendo el README de la capa database.\n\n## Configuración\n\nConsulta `.env.example` para las variables de conexión a Firestore y de sesión que lee la aplicación. `PORT` tiene como valor predeterminado `8080`. Configura el origen del frontend mediante `FRONT_URL` según el ejemplo de entorno.\n\nEn producción, configura `NODE_ENV=production` y un `JWT_SECRET` obligatorio de al menos 32 caracteres aleatorios. No incluyas secretos en el repositorio.\n\n## Arranque\n\n```sh\nnpm install\nnpm run dev\n```\n\nPara compilar y ejecutar:\n\n```sh\nnpm run build\nnpm start\n```\n\n## Endpoints disponibles\n\n- `GET /api/health`: estado de la API.\n- `POST /api/auth/login`: inicio de sesión.\n- `POST /api/auth/logout`: cierre de sesión.\n- `GET /api/auth/me`: usuario de la sesión actual.\n\nLos módulos de negocio se incorporarán en generaciones posteriores. Consulta el README de la capa database para crear el primer usuario; esta estructura no carga usuarios de ejemplo.\n"
