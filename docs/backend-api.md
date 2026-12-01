@@ -1,40 +1,46 @@
 # RH Smart · API — backend
 
-La API Express comparte la base Cloud Firestore con los demás componentes de RH Smart. La documentación de la base está en `README.md` y `docs/database-setup.md` de este repositorio.
+El archivo `README.md` de la raíz pertenece a la capa Firestore y no se modifica aquí. Esta guía describe la API Express.
 
 ## Requisitos y arranque
 
-Necesitas Node.js 24 o posterior y la base de la capa database en funcionamiento. Para desarrollo local, inicia primero su emulador de Firestore en `127.0.0.1:8085` y luego ejecuta:
+Se necesitan Node.js 24 o posterior, npm y la base Firestore de este repositorio. Sigue `README.md` y `docs/database-setup.md` para levantar el emulador y cargar los datos de la base antes de iniciar la API.
 
 ```sh
 npm install
 npm run dev
 ```
 
-Para compilar y arrancar el resultado:
+Para ejecutar la versión compilada:
 
 ```sh
-npm run build
-npm start
+npm run build && npm start
 ```
 
-La API escucha en el puerto 8080 según la configuración existente. Los archivos `.env.example`, `src/config/env.ts` y `src/config/database.ts` definen la configuración del backend; no uses las variables de los scripts de carga como sustituto de su configuración. Para conectar el emulador, configura `FIREBASE_PROJECT_ID=demo-app`, `GCLOUD_PROJECT=demo-app` y `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085`. Configura `JWT_SECRET` con un valor aleatorio de al menos 32 caracteres; en producción también establece `NODE_ENV=production` y configura los orígenes CORS permitidos para los portales mediante la variable indicada en `src/config/env.ts`. Consulta el README de la base para crear el primer usuario.
+La API escucha en el puerto **8080** por defecto; `PORT` permite cambiarlo. `FIREBASE_PROJECT_ID` identifica el proyecto Firestore y `FIRESTORE_EMULATOR_HOST` dirige la conexión al emulador; para la configuración local de la base usa `demo-app` y `127.0.0.1:8085`, respectivamente. `GCLOUD_PROJECT` también debe identificar el mismo proyecto al usar el emulador. Configura estas variables según `src/config/env.ts` y `src/config/database.ts`. Configura el origen del frontend permitido por CORS mediante la variable que lee `src/config/env.ts`; la API acepta credenciales en las solicitudes de ese origen. En producción establece `NODE_ENV=production` y un `JWT_SECRET` aleatorio de al menos 32 caracteres. No guardes secretos ni credenciales de servicio en el repositorio.
 
-## Sesión y endpoints
+La base se conecta mediante `firebase-admin`: el backend no crea colecciones ni carga datos. Consulta el README de la base para crear el primer usuario; esta guía no presupone cuentas precargadas. `GET /api/health`, `POST /api/auth/login` y `POST /api/auth/logout` son públicos. `GET /api/auth/me` y los servicios siguientes requieren sesión, salvo que la configuración de acceso del módulo indique otra cosa. El inicio de sesión utiliza una cookie HttpOnly; los clientes deben enviar credenciales en sus solicitudes.
 
-`GET /api/health` comprueba el estado. `POST /api/auth/login`, `POST /api/auth/logout` y `GET /api/auth/me` gestionan la sesión existente. Los endpoints de los módulos requieren sesión.
+## Servicios por módulo
 
-- Inicio del colaborador: `GET /api/portal-home/summary`.
-- Datos y contrato: `GET /api/employees-2/profile`, `GET /api/employees-2/contract/file`.
-- Perfil técnico: `GET, POST /api/technical-qualifications`; `GET /api/technical-qualifications/:id/document`.
-- Beneficios: `GET /api/benefits`.
-- Solicitudes: `GET /api/requests`, `GET /api/requests/form-access`, `GET /api/requests/:id`.
-- Clientes y asignaciones: `GET /api/clients-projects-assignments/clients`, `GET /api/clients-projects-assignments/clients/:id/countries`, `GET /api/clients-projects-assignments/clients/:id/projects`, `GET /api/clients-projects-assignments/projects/:id/contacts`, `GET /api/clients-projects-assignments/employees/:id/assignments`, `POST /api/clients-projects-assignments/employees/:id/assignments`, `GET /api/clients-projects-assignments/employees/:id/assignments/:assignmentId/changes`, `PATCH /api/clients-projects-assignments/employees/:id/assignments/:assignmentId`, `POST /api/clients-projects-assignments/employees/:id/assignments/:assignmentId/finish`.
-- Notificaciones: `GET /api/notifications`, `GET /api/notifications/automatic-delivery`.
-- Administración: `GET, POST /api/administration/users`; `PATCH /api/administration/users/:id`; `GET, POST /api/administration/roles`; `GET, PUT /api/administration/roles/:id/permissions`; `GET /api/administration/roles/:id/changes`.
-- Importación: `GET /api/data-import/templates/:category`, `POST /api/data-import/preview`, `GET /api/data-import/jobs`, `GET /api/data-import/jobs/:id`, `GET /api/data-import/jobs/:id/records`, `POST /api/data-import/jobs/:id/execute`.
-- Acceso al portal: `GET /api/portal-access/companies/:id`, `POST /api/portal-access/login`.
-- Panel: `GET /api/dashboard/summary`.
-- Colaboradores: `GET, POST /api/employees`; `GET /api/employees/:id`; `POST /api/employees/:id/terminate`, `POST /api/employees/:id/rehire`.
+Todos los paths siguientes incluyen el prefijo `/api`.
 
-La capa database conserva sus propias reglas, índices y scripts de carga; el backend usa sus colecciones sin crear el esquema ni cargar datos. Los portales deben consumir esta API en el puerto 8080 con el prefijo `/api` y enviar las credenciales de sesión.
+- **Horas extras:** `GET /overtime-records`, `GET /overtime-records/:id`, `POST /overtime-records`, `POST /overtime-records/:id/complete`.
+- **Calendario personal:** `GET /calendar-events`.
+- **Comunicados:** `GET /announcements`, `GET /announcements/:id`.
+- **Inicio del colaborador:** `GET /portal-home/summary`.
+- **Datos y contrato del colaborador:** `GET /employees-2/profile`, `GET /employees-2/contract/file`.
+- **Formación del colaborador:** `GET /technical-qualifications`, `POST /technical-qualifications`, `GET /technical-qualifications/:id/document`.
+- **Beneficios y saldos:** `GET /benefits`.
+- **Solicitudes:** `GET /requests`, `GET /requests/form-access`, `GET /requests/:id`.
+- **Clientes, proyectos y asignaciones:** `GET /clients-projects-assignments/clients`, `GET /clients-projects-assignments/clients/:id/countries`, `GET /clients-projects-assignments/clients/:id/projects`, `GET /clients-projects-assignments/projects/:id/contacts`, `GET /clients-projects-assignments/employees/:id/assignments`, `GET /clients-projects-assignments/employees/:id/assignments/:assignmentId/changes`, `POST /clients-projects-assignments/employees/:id/assignments`, `PATCH /clients-projects-assignments/employees/:id/assignments/:assignmentId`, `POST /clients-projects-assignments/employees/:id/assignments/:assignmentId/finish`.
+- **Notificaciones:** `GET /notifications`, `GET /notifications/automatic-delivery`.
+- **Administración:** `GET /administration/users`, `POST /administration/users`, `PATCH /administration/users/:id`, `GET /administration/roles`, `POST /administration/roles`, `GET /administration/roles/:id/permissions`, `PUT /administration/roles/:id/permissions`, `GET /administration/roles/:id/changes`.
+- **Importación de datos:** `GET /data-import/templates/:category`, `POST /data-import/preview`, `GET /data-import/jobs`, `GET /data-import/jobs/:id`, `GET /data-import/jobs/:id/records`, `POST /data-import/jobs/:id/execute`.
+- **Acceso al portal:** `GET /portal-access/companies/:id`, `POST /portal-access/login`.
+- **Indicadores:** `GET /dashboard/summary`.
+- **Colaboradores:** `GET /employees`, `GET /employees/:id`, `POST /employees`, `POST /employees/:id/terminate`, `POST /employees/:id/rehire`.
+
+## Conexión con las otras capas
+
+Esta API comparte las colecciones Firestore documentadas en `docs/collections/` y utiliza el emulador local en `127.0.0.1:8085` con el proyecto `demo-app`. Los portales frontend consumen los servicios HTTP bajo `/api` en el puerto 8080; para que sus sesiones funcionen deben enviar la cookie y usar un origen habilitado en CORS.

@@ -1,4 +1,7 @@
 import { Router } from 'express';
+import { overtimeRouter } from './modules/overtime/overtime.router.js';
+import { calendarRouter } from './modules/calendar/calendar.router.js';
+import { announcementsRouter } from './modules/announcements/announcements.router.js';
 import { portalHomeRouter } from './modules/portal-home/portal-home.router.js';
 import { employees2Router } from './modules/employees-2/employees-2.router.js';
 import { technicalProfileRouter } from './modules/technical-profile/technical-profile.router.js';
@@ -14,6 +17,9 @@ import { employeesRouter } from './modules/employees/employees.router.js';
 
 export const apiRouter = Router();
 
+apiRouter.use('/overtime-records', overtimeRouter);
+apiRouter.use('/calendar-events', calendarRouter);
+apiRouter.use('/announcements', announcementsRouter);
 apiRouter.use('/portal-home', portalHomeRouter);
 apiRouter.use('/employees-2', employees2Router);
 apiRouter.use('/technical-qualifications', technicalProfileRouter);
