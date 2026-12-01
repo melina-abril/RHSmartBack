@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "layer": "database",
   "kind": "features",
-  "generatedAt": "2026-12-01T13:10:19.602Z",
+  "generatedAt": "2026-12-01T13:32:42.123Z",
   "system": {
     "uid": "b4G48yPlV2PONTLST04C",
     "name": "RH Smart · API"
@@ -59,6 +59,70 @@
     }
   ],
   "modules": [
+    {
+      "moduleName": "administration",
+      "title": "Administración de usuarios, roles y permisos",
+      "featureKeys": [
+        "3dc0c652-3898-48f6-9827-f686aefa8b40"
+      ],
+      "services": [],
+      "tables": [
+        "roles",
+        "rolePermissions",
+        "roleChangeLogs"
+      ]
+    },
+    {
+      "moduleName": "data-import",
+      "title": "Importación masiva de datos",
+      "featureKeys": [
+        "60cd8d51-b9bf-4956-8009-9d049a8d09b0"
+      ],
+      "services": [],
+      "tables": [
+        "importJobs",
+        "importRecords"
+      ]
+    },
+    {
+      "moduleName": "portal-access",
+      "title": "Habilitación por empresa y acceso al portal",
+      "featureKeys": [
+        "4fdc70e0-d11f-409f-81aa-e698260aaee5"
+      ],
+      "services": [],
+      "tables": [
+        "companies",
+        "portalAccounts"
+      ]
+    },
+    {
+      "moduleName": "portal-home",
+      "title": "Inicio del colaborador",
+      "featureKeys": [
+        "0f280802-a8b3-45a1-bc21-59e1a6d10054"
+      ],
+      "services": [],
+      "tables": [
+        "benefitPolicies",
+        "balanceMovements",
+        "portalRequests",
+        "calendarEvents",
+        "portalAnnouncements"
+      ]
+    },
+    {
+      "moduleName": "employees-2",
+      "title": "Datos y contrato del colaborador",
+      "featureKeys": [
+        "0acb4ea7-733d-4594-94aa-21876cfb6bb4"
+      ],
+      "services": [],
+      "tables": [
+        "employees",
+        "employeeContracts"
+      ]
+    },
     {
       "moduleName": "notifications",
       "title": "Notificaciones y recordatorios",
@@ -120,6 +184,76 @@
     ],
     "tables": [
       {
+        "name": "roles",
+        "moduleName": "administration",
+        "columns": null
+      },
+      {
+        "name": "rolePermissions",
+        "moduleName": "administration",
+        "columns": null
+      },
+      {
+        "name": "roleChangeLogs",
+        "moduleName": "administration",
+        "columns": null
+      },
+      {
+        "name": "importJobs",
+        "moduleName": "data-import",
+        "columns": null
+      },
+      {
+        "name": "importRecords",
+        "moduleName": "data-import",
+        "columns": null
+      },
+      {
+        "name": "companies",
+        "moduleName": "portal-access",
+        "columns": null
+      },
+      {
+        "name": "portalAccounts",
+        "moduleName": "portal-access",
+        "columns": null
+      },
+      {
+        "name": "benefitPolicies",
+        "moduleName": "portal-home",
+        "columns": null
+      },
+      {
+        "name": "balanceMovements",
+        "moduleName": "portal-home",
+        "columns": null
+      },
+      {
+        "name": "portalRequests",
+        "moduleName": "portal-home",
+        "columns": null
+      },
+      {
+        "name": "calendarEvents",
+        "moduleName": "portal-home",
+        "columns": null
+      },
+      {
+        "name": "portalAnnouncements",
+        "moduleName": "portal-home",
+        "columns": null
+      },
+      {
+        "name": "employees",
+        "moduleName": "employees",
+        "columns": null
+      },
+      {
+        "name": "employeeContracts",
+        "moduleName": "employees-2",
+        "columns": null
+      },
+      {
         "name": "notifications",
         "moduleName": "notifications",
         "columns": null
@@ -127,11 +261,6 @@
       {
         "name": "notificationSettings",
         "moduleName": "notifications",
-        "columns": null
-      },
-      {
-        "name": "employees",
-        "moduleName": "employees",
         "columns": null
       },
       {
@@ -167,7 +296,7 @@
   },
   "relations": [
     "Backend: la base es firestore (en desarrollo, emulador en 127.0.0.1:8085, proyecto demo-app); conéctate con las variables FIREBASE_PROJECT_ID, FIRESTORE_EMULATOR_HOST, GCLOUD_PROJECT.",
-    "Backend: usa EXACTAMENTE estas tablas y columnas (database.tables), sin crear el esquema desde el ORM: notifications, notificationSettings, employees, users, assignments, assignmentChanges, employeeAssignments, employeeMovements."
+    "Backend: usa EXACTAMENTE estas tablas y columnas (database.tables), sin crear el esquema desde el ORM: roles, rolePermissions, roleChangeLogs, importJobs, importRecords, companies, portalAccounts, benefitPolicies, balanceMovements, portalRequests, calendarEvents, portalAnnouncements, employees, employeeContracts, notifications, notificationSettings, users, assignments, assignmentChanges, employeeAssignments, employeeMovements."
   ],
   "readme": "# RH Smart · API — Firestore\n\nBase Cloud Firestore compartida por la API de RH Smart. Esta estructura inicial todavía no incluye colecciones ni datos de funcionalidades. Las reglas deniegan el acceso directo; el backend utiliza el SDK de administración.\n\n## Requisitos\n\n- Node.js 24 o posterior y npm.\n- Para desplegar en un proyecto real, acceso a Firebase y credenciales autorizadas.\n\n## Emulador local\n\n```sh\nnpm install\nnpm run emulator\n```\n\nEl emulador de Firestore escucha en `127.0.0.1:8085` y su panel está en `http://127.0.0.1:4005`. Cuando se hayan generado scripts de carga, ejecútalos en otra terminal con `npm run seed:emulator`. También puedes comprobarlos con `npm run test:seeds`. El runner aplica los scripts versionados en orden y registra los aplicados en `_seedHistory`.\n\n## Proyecto real\n\nConfigura `FIREBASE_PROJECT_ID` y `GOOGLE_APPLICATION_CREDENTIALS` con el identificador del proyecto y la ruta a un archivo de credenciales autorizado. Tras generar los scripts de carga, ejecuta `npm run seed`. Para desplegar las reglas y los índices, ejecuta `npm run deploy:firestore`.\n\nCuando exista el esquema de usuarios, crea el administrador inicial con `npm run create-admin -- --email=admin@example.com --name=\"Administrador\" --role=<ROL_ADMINISTRADOR>`, sustituyendo el correo y el código de rol por los aprobados para el entorno. Define `ADMIN_PASSWORD` antes de ejecutarlo o guarda la contraseña aleatoria que el comando muestra una sola vez. Para restablecerla, repite el comando con `--reset`. En el emulador, utiliza `npm run create-admin:emulator --` con los mismos argumentos.\n\n## Colecciones y scripts\n\nTodavía no hay colecciones ni scripts de carga. Los pasos posteriores documentarán cada colección en `docs/collections/` y agregarán sus scripts versionados en `firestore/seeds/`. Los índices compuestos se incorporarán a `firestore.indexes.json` según las consultas de esas colecciones.\n"
 }
