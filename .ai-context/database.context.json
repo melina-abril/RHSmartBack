@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "layer": "database",
   "kind": "features",
-  "generatedAt": "2026-12-01T13:32:42.123Z",
+  "generatedAt": "2026-12-01T13:37:13.302Z",
   "system": {
     "uid": "b4G48yPlV2PONTLST04C",
     "name": "RH Smart · API"
@@ -59,6 +59,64 @@
     }
   ],
   "modules": [
+    {
+      "moduleName": "technical-profile",
+      "title": "Formación del colaborador",
+      "featureKeys": [
+        "a47a7644-9b7a-4b06-89ca-f5d2d3731f9c"
+      ],
+      "services": [],
+      "tables": [
+        "employees",
+        "technicalQualifications"
+      ]
+    },
+    {
+      "moduleName": "benefits",
+      "title": "Beneficios y saldos",
+      "featureKeys": [
+        "d8bd4092-721e-4a34-be18-91b08d9224eb"
+      ],
+      "services": [],
+      "tables": [
+        "benefitPolicies",
+        "benefitAssignments",
+        "benefitMovements"
+      ]
+    },
+    {
+      "moduleName": "requests",
+      "title": "Solicitudes del colaborador",
+      "featureKeys": [
+        "ae913019-2e79-4721-8ffc-daabaa87d506"
+      ],
+      "services": [],
+      "tables": [
+        "requests"
+      ]
+    },
+    {
+      "moduleName": "overtime",
+      "title": "Horas extras",
+      "featureKeys": [
+        "1c75c359-d50d-408b-b2a6-1e9d37f53d43"
+      ],
+      "services": [],
+      "tables": [
+        "overtimeRecords"
+      ]
+    },
+    {
+      "moduleName": "calendar",
+      "title": "Feriados y calendario personal",
+      "featureKeys": [
+        "ee6838c8-1031-4403-9128-02f8cc901791"
+      ],
+      "services": [],
+      "tables": [
+        "holidays"
+      ]
+    },
     {
       "moduleName": "administration",
       "title": "Administración de usuarios, roles y permisos",
@@ -184,6 +242,46 @@
     ],
     "tables": [
       {
+        "name": "employees",
+        "moduleName": "employees",
+        "columns": null
+      },
+      {
+        "name": "technicalQualifications",
+        "moduleName": "technical-profile",
+        "columns": null
+      },
+      {
+        "name": "benefitPolicies",
+        "moduleName": "portal-home",
+        "columns": null
+      },
+      {
+        "name": "benefitAssignments",
+        "moduleName": "benefits",
+        "columns": null
+      },
+      {
+        "name": "benefitMovements",
+        "moduleName": "benefits",
+        "columns": null
+      },
+      {
+        "name": "requests",
+        "moduleName": "requests",
+        "columns": null
+      },
+      {
+        "name": "overtimeRecords",
+        "moduleName": "overtime",
+        "columns": null
+      },
+      {
+        "name": "holidays",
+        "moduleName": "calendar",
+        "columns": null
+      },
+      {
         "name": "roles",
         "moduleName": "administration",
         "columns": null
@@ -219,11 +317,6 @@
         "columns": null
       },
       {
-        "name": "benefitPolicies",
-        "moduleName": "portal-home",
-        "columns": null
-      },
-      {
         "name": "balanceMovements",
         "moduleName": "portal-home",
         "columns": null
@@ -241,11 +334,6 @@
       {
         "name": "portalAnnouncements",
         "moduleName": "portal-home",
-        "columns": null
-      },
-      {
-        "name": "employees",
-        "moduleName": "employees",
         "columns": null
       },
       {
@@ -296,7 +384,7 @@
   },
   "relations": [
     "Backend: la base es firestore (en desarrollo, emulador en 127.0.0.1:8085, proyecto demo-app); conéctate con las variables FIREBASE_PROJECT_ID, FIRESTORE_EMULATOR_HOST, GCLOUD_PROJECT.",
-    "Backend: usa EXACTAMENTE estas tablas y columnas (database.tables), sin crear el esquema desde el ORM: roles, rolePermissions, roleChangeLogs, importJobs, importRecords, companies, portalAccounts, benefitPolicies, balanceMovements, portalRequests, calendarEvents, portalAnnouncements, employees, employeeContracts, notifications, notificationSettings, users, assignments, assignmentChanges, employeeAssignments, employeeMovements."
+    "Backend: usa EXACTAMENTE estas tablas y columnas (database.tables), sin crear el esquema desde el ORM: employees, technicalQualifications, benefitPolicies, benefitAssignments, benefitMovements, requests, overtimeRecords, holidays, roles, rolePermissions, roleChangeLogs, importJobs, importRecords, companies, portalAccounts, balanceMovements, portalRequests, calendarEvents, portalAnnouncements, employeeContracts, notifications, notificationSettings, users, assignments, assignmentChanges, employeeAssignments, employeeMovements."
   ],
   "readme": "# RH Smart · API — Firestore\n\nBase Cloud Firestore compartida por la API de RH Smart. Esta estructura inicial todavía no incluye colecciones ni datos de funcionalidades. Las reglas deniegan el acceso directo; el backend utiliza el SDK de administración.\n\n## Requisitos\n\n- Node.js 24 o posterior y npm.\n- Para desplegar en un proyecto real, acceso a Firebase y credenciales autorizadas.\n\n## Emulador local\n\n```sh\nnpm install\nnpm run emulator\n```\n\nEl emulador de Firestore escucha en `127.0.0.1:8085` y su panel está en `http://127.0.0.1:4005`. Cuando se hayan generado scripts de carga, ejecútalos en otra terminal con `npm run seed:emulator`. También puedes comprobarlos con `npm run test:seeds`. El runner aplica los scripts versionados en orden y registra los aplicados en `_seedHistory`.\n\n## Proyecto real\n\nConfigura `FIREBASE_PROJECT_ID` y `GOOGLE_APPLICATION_CREDENTIALS` con el identificador del proyecto y la ruta a un archivo de credenciales autorizado. Tras generar los scripts de carga, ejecuta `npm run seed`. Para desplegar las reglas y los índices, ejecuta `npm run deploy:firestore`.\n\nCuando exista el esquema de usuarios, crea el administrador inicial con `npm run create-admin -- --email=admin@example.com --name=\"Administrador\" --role=<ROL_ADMINISTRADOR>`, sustituyendo el correo y el código de rol por los aprobados para el entorno. Define `ADMIN_PASSWORD` antes de ejecutarlo o guarda la contraseña aleatoria que el comando muestra una sola vez. Para restablecerla, repite el comando con `--reset`. En el emulador, utiliza `npm run create-admin:emulator --` con los mismos argumentos.\n\n## Colecciones y scripts\n\nTodavía no hay colecciones ni scripts de carga. Los pasos posteriores documentarán cada colección en `docs/collections/` y agregarán sus scripts versionados en `firestore/seeds/`. Los índices compuestos se incorporarán a `firestore.indexes.json` según las consultas de esas colecciones.\n"
 }
