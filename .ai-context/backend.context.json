@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "layer": "backend",
   "kind": "features",
-  "generatedAt": "2026-12-01T13:57:14.506Z",
+  "generatedAt": "2026-12-01T14:06:00.409Z",
   "system": {
     "uid": "b4G48yPlV2PONTLST04C",
     "name": "RH Smart · API"
@@ -83,6 +83,75 @@
     }
   ],
   "modules": [
+    {
+      "moduleName": "overtime",
+      "title": "Carga y seguimiento de horas extras",
+      "featureKeys": [
+        "1c75c359-d50d-408b-b2a6-1e9d37f53d43"
+      ],
+      "services": [
+        {
+          "method": "GET",
+          "path": "/api/overtime-records",
+          "name": "listOvertimeRecords",
+          "description": "Devuelve los registros paginados del colaborador, del más reciente al más antiguo, y los totales de horas aprobadas, pendientes y previstas."
+        },
+        {
+          "method": "GET",
+          "path": "/api/overtime-records/:id",
+          "name": "getOvertimeRecord",
+          "description": "Devuelve un registro propio, incluido el motivo de rechazo cuando corresponda; responde 404 si no existe o no pertenece al legajo."
+        },
+        {
+          "method": "POST",
+          "path": "/api/overtime-records",
+          "name": "createOvertimeRecord",
+          "description": "Valida los datos obligatorios y la duración calculada; crea una previsión o una carga trabajada pendiente de revisión para el legajo de la sesión."
+        },
+        {
+          "method": "POST",
+          "path": "/api/overtime-records/:id/complete",
+          "name": "completePlannedOvertime",
+          "description": "Valida los horarios reales y actualiza atómicamente una previsión propia como horas trabajadas pendientes, sin crear otro registro."
+        }
+      ]
+    },
+    {
+      "moduleName": "calendar",
+      "title": "Calendario personal de ausencias y feriados",
+      "featureKeys": [
+        "ee6838c8-1031-4403-9128-02f8cc901791"
+      ],
+      "services": [
+        {
+          "method": "GET",
+          "path": "/api/calendar-events",
+          "name": "getPersonalCalendar",
+          "description": "Recibe mes y año; devuelve el nombre del colaborador y los feriados y ausencias aprobadas que intersectan el mes, con el número de solicitud cuando exista."
+        }
+      ]
+    },
+    {
+      "moduleName": "announcements",
+      "title": "Lectura de comunicados",
+      "featureKeys": [
+        "8ba384a5-2c23-4813-9837-54c122b9d93a"
+      ],
+      "services": [
+        {
+          "method": "GET",
+          "path": "/api/announcements",
+          "name": "listAnnouncements",
+          "description": "Devuelve las publicaciones destinadas al colaborador, paginadas y ordenadas por fecha descendente, con su contenido completo."
+        },
+        {
+          "method": "GET",
+          "path": "/api/announcements/:id",
+          "name": "getAnnouncement",
+          "description": "Devuelve una publicación destinada al colaborador para abrirla desde Inicio; responde 404 si ya no está disponible o no le corresponde."
+        }
+      ]
+    },
     {
       "moduleName": "portal-home",
       "title": "Inicio del colaborador",
@@ -456,6 +525,55 @@
   "backend": {
     "basePath": "/api",
     "endpoints": [
+      {
+        "moduleName": "overtime",
+        "method": "GET",
+        "path": "/api/overtime-records",
+        "name": "listOvertimeRecords",
+        "description": "Devuelve los registros paginados del colaborador, del más reciente al más antiguo, y los totales de horas aprobadas, pendientes y previstas."
+      },
+      {
+        "moduleName": "overtime",
+        "method": "GET",
+        "path": "/api/overtime-records/:id",
+        "name": "getOvertimeRecord",
+        "description": "Devuelve un registro propio, incluido el motivo de rechazo cuando corresponda; responde 404 si no existe o no pertenece al legajo."
+      },
+      {
+        "moduleName": "overtime",
+        "method": "POST",
+        "path": "/api/overtime-records",
+        "name": "createOvertimeRecord",
+        "description": "Valida los datos obligatorios y la duración calculada; crea una previsión o una carga trabajada pendiente de revisión para el legajo de la sesión."
+      },
+      {
+        "moduleName": "overtime",
+        "method": "POST",
+        "path": "/api/overtime-records/:id/complete",
+        "name": "completePlannedOvertime",
+        "description": "Valida los horarios reales y actualiza atómicamente una previsión propia como horas trabajadas pendientes, sin crear otro registro."
+      },
+      {
+        "moduleName": "calendar",
+        "method": "GET",
+        "path": "/api/calendar-events",
+        "name": "getPersonalCalendar",
+        "description": "Recibe mes y año; devuelve el nombre del colaborador y los feriados y ausencias aprobadas que intersectan el mes, con el número de solicitud cuando exista."
+      },
+      {
+        "moduleName": "announcements",
+        "method": "GET",
+        "path": "/api/announcements",
+        "name": "listAnnouncements",
+        "description": "Devuelve las publicaciones destinadas al colaborador, paginadas y ordenadas por fecha descendente, con su contenido completo."
+      },
+      {
+        "moduleName": "announcements",
+        "method": "GET",
+        "path": "/api/announcements/:id",
+        "name": "getAnnouncement",
+        "description": "Devuelve una publicación destinada al colaborador para abrirla desde Inicio; responde 404 si ya no está disponible o no le corresponde."
+      },
       {
         "moduleName": "portal-home",
         "method": "GET",
@@ -831,7 +949,7 @@
     ]
   },
   "relations": [
-    "Frontend: llama al backend en el puerto 8080 con el prefijo /api; consume SOLO los 47 endpoints de backend.endpoints con el mismo method y path.",
+    "Frontend: llama al backend en el puerto 8080 con el prefijo /api; consume SOLO los 54 endpoints de backend.endpoints con el mismo method y path.",
     "Frontend: el inicio de sesión usa POST /api/portal-access/login, POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me.",
     "Frontend: el backend habilita CORS con las variables FIREBASE_PROJECT_ID, FIRESTORE_EMULATOR_HOST, FRONT_URL, JWT_SECRET, NODE_ENV, PORT; el origen del front tiene que estar ahí.",
     "Base de datos: el backend se conecta con las variables FIREBASE_PROJECT_ID, FIRESTORE_EMULATOR_HOST (mismos nombres en el .env.example de la base)."
