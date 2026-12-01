@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "layer": "backend",
   "kind": "features",
-  "generatedAt": "2026-12-01T13:50:18.334Z",
+  "generatedAt": "2026-12-01T13:54:35.292Z",
   "system": {
     "uid": "b4G48yPlV2PONTLST04C",
     "name": "RH Smart · API"
@@ -83,6 +83,111 @@
     }
   ],
   "modules": [
+    {
+      "moduleName": "portal-home",
+      "title": "Inicio del colaborador",
+      "featureKeys": [
+        "0f280802-a8b3-45a1-bc21-59e1a6d10054"
+      ],
+      "services": [
+        {
+          "method": "GET",
+          "path": "/api/portal-home",
+          "name": "getPortalHome",
+          "description": "Devuelve la fecha de referencia, el nombre, los saldos disponibles, el vencimiento de vacaciones y, si existen, la última solicitud, la próxima fecha y el último comunicado del colaborador autenticado."
+        }
+      ]
+    },
+    {
+      "moduleName": "employees-2",
+      "title": "Datos y contrato del colaborador",
+      "featureKeys": [
+        "0acb4ea7-733d-4594-94aa-21876cfb6bb4"
+      ],
+      "services": [
+        {
+          "method": "GET",
+          "path": "/api/employees-2/me",
+          "name": "getMyEmployeeProfile",
+          "description": "Devuelve los datos personales, laborales, asignación vigente y metadatos del contrato del legajo vinculado a la sesión."
+        },
+        {
+          "method": "GET",
+          "path": "/api/employees-2/me/contract",
+          "name": "getMyContract",
+          "description": "Entrega el archivo del contrato del propio legajo para abrirlo o descargarlo; responde 404 si no hay archivo disponible."
+        }
+      ]
+    },
+    {
+      "moduleName": "technical-profile",
+      "title": "Formación del colaborador",
+      "featureKeys": [
+        "a47a7644-9b7a-4b06-89ca-f5d2d3731f9c"
+      ],
+      "services": [
+        {
+          "method": "GET",
+          "path": "/api/technical-profile",
+          "name": "listMyQualifications",
+          "description": "Devuelve la formación del propio legajo, ordenada por fecha, con los metadatos de cada documento disponible."
+        },
+        {
+          "method": "POST",
+          "path": "/api/technical-profile",
+          "name": "createMyQualification",
+          "description": "Valida tipo, nombre, institución, fecha y documento PDF, JPG o PNG y guarda el registro y el archivo en una única operación de Firestore."
+        },
+        {
+          "method": "GET",
+          "path": "/api/technical-profile/:id/document",
+          "name": "getMyQualificationDocument",
+          "description": "Entrega el documento de una formación perteneciente al propio legajo; responde 404 si el registro o su archivo no están disponibles."
+        }
+      ]
+    },
+    {
+      "moduleName": "benefits",
+      "title": "Beneficios y saldos",
+      "featureKeys": [
+        "d8bd4092-721e-4a34-be18-91b08d9224eb"
+      ],
+      "services": [
+        {
+          "method": "GET",
+          "path": "/api/benefits",
+          "name": "listMyBenefits",
+          "description": "Devuelve la fecha de referencia y los beneficios asignados con nombre, unidad, cantidad asignada, utilizada, disponible y vencimiento opcional; una lista vacía es válida."
+        }
+      ]
+    },
+    {
+      "moduleName": "requests",
+      "title": "Solicitudes del colaborador",
+      "featureKeys": [
+        "ae913019-2e79-4721-8ffc-daabaa87d506"
+      ],
+      "services": [
+        {
+          "method": "GET",
+          "path": "/api/requests",
+          "name": "listMyRequests",
+          "description": "Devuelve las solicitudes del legajo autenticado, con estado, fechas y resolución cuando corresponda; una lista vacía es válida."
+        },
+        {
+          "method": "GET",
+          "path": "/api/requests/form-access",
+          "name": "getRequestFormAccess",
+          "description": "Comprueba la sesión y la habilitación del portal y devuelve el acceso al formulario existente de RH, sin registrar una nueva solicitud."
+        },
+        {
+          "method": "GET",
+          "path": "/api/requests/:id",
+          "name": "getMyRequest",
+          "description": "Devuelve el detalle y la resolución de una solicitud del propio legajo; responde 404 si no está disponible y no revela datos de otro legajo."
+        }
+      ]
+    },
     {
       "moduleName": "clients-projects-assignments",
       "title": "Clientes, proyectos y asignaciones",
@@ -351,6 +456,76 @@
   "backend": {
     "basePath": "/api",
     "endpoints": [
+      {
+        "moduleName": "portal-home",
+        "method": "GET",
+        "path": "/api/portal-home",
+        "name": "getPortalHome",
+        "description": "Devuelve la fecha de referencia, el nombre, los saldos disponibles, el vencimiento de vacaciones y, si existen, la última solicitud, la próxima fecha y el último comunicado del colaborador autenticado."
+      },
+      {
+        "moduleName": "employees-2",
+        "method": "GET",
+        "path": "/api/employees-2/me",
+        "name": "getMyEmployeeProfile",
+        "description": "Devuelve los datos personales, laborales, asignación vigente y metadatos del contrato del legajo vinculado a la sesión."
+      },
+      {
+        "moduleName": "employees-2",
+        "method": "GET",
+        "path": "/api/employees-2/me/contract",
+        "name": "getMyContract",
+        "description": "Entrega el archivo del contrato del propio legajo para abrirlo o descargarlo; responde 404 si no hay archivo disponible."
+      },
+      {
+        "moduleName": "technical-profile",
+        "method": "GET",
+        "path": "/api/technical-profile",
+        "name": "listMyQualifications",
+        "description": "Devuelve la formación del propio legajo, ordenada por fecha, con los metadatos de cada documento disponible."
+      },
+      {
+        "moduleName": "technical-profile",
+        "method": "POST",
+        "path": "/api/technical-profile",
+        "name": "createMyQualification",
+        "description": "Valida tipo, nombre, institución, fecha y documento PDF, JPG o PNG y guarda el registro y el archivo en una única operación de Firestore."
+      },
+      {
+        "moduleName": "technical-profile",
+        "method": "GET",
+        "path": "/api/technical-profile/:id/document",
+        "name": "getMyQualificationDocument",
+        "description": "Entrega el documento de una formación perteneciente al propio legajo; responde 404 si el registro o su archivo no están disponibles."
+      },
+      {
+        "moduleName": "benefits",
+        "method": "GET",
+        "path": "/api/benefits",
+        "name": "listMyBenefits",
+        "description": "Devuelve la fecha de referencia y los beneficios asignados con nombre, unidad, cantidad asignada, utilizada, disponible y vencimiento opcional; una lista vacía es válida."
+      },
+      {
+        "moduleName": "requests",
+        "method": "GET",
+        "path": "/api/requests",
+        "name": "listMyRequests",
+        "description": "Devuelve las solicitudes del legajo autenticado, con estado, fechas y resolución cuando corresponda; una lista vacía es válida."
+      },
+      {
+        "moduleName": "requests",
+        "method": "GET",
+        "path": "/api/requests/form-access",
+        "name": "getRequestFormAccess",
+        "description": "Comprueba la sesión y la habilitación del portal y devuelve el acceso al formulario existente de RH, sin registrar una nueva solicitud."
+      },
+      {
+        "moduleName": "requests",
+        "method": "GET",
+        "path": "/api/requests/:id",
+        "name": "getMyRequest",
+        "description": "Devuelve el detalle y la resolución de una solicitud del propio legajo; responde 404 si no está disponible y no revela datos de otro legajo."
+      },
       {
         "moduleName": "clients-projects-assignments",
         "method": "GET",
@@ -647,8 +822,7 @@
       "FIRESTORE_EMULATOR_HOST",
       "FRONT_URL",
       "JWT_SECRET",
-      "NODE_ENV",
-      "PORT"
+      "NODE_ENV"
     ],
     "databaseEnvVars": [
       "FIREBASE_PROJECT_ID",
@@ -656,9 +830,9 @@
     ]
   },
   "relations": [
-    "Frontend: llama al backend en el puerto 8080 con el prefijo /api; consume SOLO los 37 endpoints de backend.endpoints con el mismo method y path.",
+    "Frontend: llama al backend en el puerto 8080 con el prefijo /api; consume SOLO los 47 endpoints de backend.endpoints con el mismo method y path.",
     "Frontend: el inicio de sesión usa POST /api/portal-access/login, POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me.",
-    "Frontend: el backend habilita CORS con las variables FIREBASE_PROJECT_ID, FIRESTORE_EMULATOR_HOST, FRONT_URL, JWT_SECRET, NODE_ENV, PORT; el origen del front tiene que estar ahí.",
+    "Frontend: el backend habilita CORS con las variables FIREBASE_PROJECT_ID, FIRESTORE_EMULATOR_HOST, FRONT_URL, JWT_SECRET, NODE_ENV; el origen del front tiene que estar ahí.",
     "Base de datos: el backend se conecta con las variables FIREBASE_PROJECT_ID, FIRESTORE_EMULATOR_HOST (mismos nombres en el .env.example de la base)."
   ],
   "readme": "# RH Smart · API\n\nAPI compartida para Gestión de RR.HH y el Portal del colaborador.\n\n## Requisitos\n\n- Node.js 24 o superior.\n- Cloud Firestore disponible. Para desarrollo, levanta el emulador siguiendo el README de la capa database.\n\n## Configuración\n\nConsulta `.env.example` para las variables de conexión a Firestore y de sesión que lee la aplicación. `PORT` tiene como valor predeterminado `8080`. Configura el origen del frontend mediante `FRONT_URL` según el ejemplo de entorno.\n\nEn producción, configura `NODE_ENV=production` y un `JWT_SECRET` obligatorio de al menos 32 caracteres aleatorios. No incluyas secretos en el repositorio.\n\n## Arranque\n\n```sh\nnpm install\nnpm run dev\n```\n\nPara compilar y ejecutar:\n\n```sh\nnpm run build\nnpm start\n```\n\n## Endpoints disponibles\n\n- `GET /api/health`: estado de la API.\n- `POST /api/auth/login`: inicio de sesión.\n- `POST /api/auth/logout`: cierre de sesión.\n- `GET /api/auth/me`: usuario de la sesión actual.\n\nLos módulos de negocio se incorporarán en generaciones posteriores. Consulta el README de la capa database para crear el primer usuario; esta estructura no carga usuarios de ejemplo.\n"
