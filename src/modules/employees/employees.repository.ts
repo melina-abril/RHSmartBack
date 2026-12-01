@@ -106,7 +106,7 @@ export const employeesRepository = {
 
   async insert(document: Omit<EmployeeDocument, 'employeeNumber' | 'createdAt'>, initialAssignment?: { clientName: string; projectName: string; referenceName: string | null }): Promise<Employee> {
     let createdCode: string | undefined;
-    await createWithNextCode(employees(), 'E-', (code) => {
+    await createWithNextCode(EMPLOYEES_COLLECTION.collectionName, 'E-', (code) => {
       createdCode = code;
       return { ...document, employeeNumber: code, createdAt: nowTimestamp() };
     });
