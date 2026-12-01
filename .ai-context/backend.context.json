@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "layer": "backend",
+  "kind": "structure",
+  "generatedAt": "2026-12-01T13:02:41.603Z",
+  "system": {
+    "uid": "b4G48yPlV2PONTLST04C",
+    "name": "RH Smart · API"
+  },
+  "architecture": {
+    "name": "Node.js 24 · Express 5 con base de datos",
+    "stack": "node-express"
+  },
+  "repositoryPath": "https://github.com/melina-abril/RHSmartBack",
+  "ports": [
+    {
+      "port": 8080,
+      "file": ".env.example"
+    }
+  ],
+  "environment": [
+    {
+      "name": "COOKIE_SECURE",
+      "example": "",
+      "files": [
+        "src/config/env.ts"
+      ]
+    },
+    {
+      "name": "FIREBASE_PROJECT_ID",
+      "example": "demo-app",
+      "files": [
+        ".env.example",
+        "src/config/database.ts"
+      ]
+    },
+    {
+      "name": "FIRESTORE_EMULATOR_HOST",
+      "example": "127.0.0.1:8085",
+      "files": [
+        ".env.example",
+        "src/config/database.ts"
+      ]
+    },
+    {
+      "name": "FRONT_URL",
+      "example": "http://localhost:4200",
+      "files": [
+        ".env.example",
+        "src/config/env.ts"
+      ]
+    },
+    {
+      "name": "JWT_SECRET",
+      "example": "",
+      "files": [
+        ".env.example",
+        "src/config/env.ts"
+      ]
+    },
+    {
+      "name": "NODE_ENV",
+      "example": "development",
+      "files": [
+        ".env.example",
+        "src/config/env.ts"
+      ]
+    },
+    {
+      "name": "PORT",
+      "example": "8080",
+      "files": [
+        ".env.example",
+        "src/config/env.ts"
+      ]
+    },
+    {
+      "name": "SESSION_HOURS",
+      "example": "8",
+      "files": [
+        "src/config/env.ts"
+      ]
+    }
+  ],
+  "modules": [],
+  "shared": [],
+  "backend": {
+    "basePath": "/api",
+    "endpoints": [
+      {
+        "moduleName": "",
+        "method": "GET",
+        "path": "/api/health",
+        "name": "health",
+        "description": "Archivo fijo o compartido: src/app.ts"
+      },
+      {
+        "moduleName": "",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "name": "login",
+        "description": "Archivo fijo o compartido: src/shared/auth/auth.router.ts"
+      },
+      {
+        "moduleName": "",
+        "method": "POST",
+        "path": "/api/auth/logout",
+        "name": "logout",
+        "description": "Archivo fijo o compartido: src/shared/auth/auth.router.ts"
+      },
+      {
+        "moduleName": "",
+        "method": "GET",
+        "path": "/api/auth/me",
+        "name": "me",
+        "description": "Archivo fijo o compartido: src/shared/auth/auth.router.ts"
+      }
+    ],
+    "authEndpoints": [
+      {
+        "moduleName": "",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "name": "login",
+        "description": "Archivo fijo o compartido: src/shared/auth/auth.router.ts"
+      },
+      {
+        "moduleName": "",
+        "method": "POST",
+        "path": "/api/auth/logout",
+        "name": "logout",
+        "description": "Archivo fijo o compartido: src/shared/auth/auth.router.ts"
+      },
+      {
+        "moduleName": "",
+        "method": "GET",
+        "path": "/api/auth/me",
+        "name": "me",
+        "description": "Archivo fijo o compartido: src/shared/auth/auth.router.ts"
+      }
+    ],
+    "entityTables": [],
+    "corsEnvVars": [
+      "FRONT_URL"
+    ],
+    "databaseEnvVars": [
+      "FIREBASE_PROJECT_ID",
+      "FIRESTORE_EMULATOR_HOST"
+    ]
+  },
+  "relations": [
+    "Frontend: llama al backend en el puerto 8080 con el prefijo /api; consume SOLO los 4 endpoints de backend.endpoints con el mismo method y path.",
+    "Frontend: el inicio de sesión usa POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me.",
+    "Frontend: el backend habilita CORS con las variables FRONT_URL; el origen del front tiene que estar ahí.",
+    "Base de datos: el backend se conecta con las variables FIREBASE_PROJECT_ID, FIRESTORE_EMULATOR_HOST (mismos nombres en el .env.example de la base)."
+  ],
+  "readme": "# RH Smart · API\n\nAPI compartida para Gestión de RR.HH y el Portal del colaborador.\n\n## Requisitos\n\n- Node.js 24 o superior.\n- Cloud Firestore disponible. Para desarrollo, levanta el emulador siguiendo el README de la capa database.\n\n## Configuración\n\nConsulta `.env.example` para las variables de conexión a Firestore y de sesión que lee la aplicación. `PORT` tiene como valor predeterminado `8080`. Configura el origen del frontend mediante `FRONT_URL` según el ejemplo de entorno.\n\nEn producción, configura `NODE_ENV=production` y un `JWT_SECRET` obligatorio de al menos 32 caracteres aleatorios. No incluyas secretos en el repositorio.\n\n## Arranque\n\n```sh\nnpm install\nnpm run dev\n```\n\nPara compilar y ejecutar:\n\n```sh\nnpm run build\nnpm start\n```\n\n## Endpoints disponibles\n\n- `GET /api/health`: estado de la API.\n- `POST /api/auth/login`: inicio de sesión.\n- `POST /api/auth/logout`: cierre de sesión.\n- `GET /api/auth/me`: usuario de la sesión actual.\n\nLos módulos de negocio se incorporarán en generaciones posteriores. Consulta el README de la capa database para crear el primer usuario; esta estructura no carga usuarios de ejemplo.\n"
+}
