@@ -18,7 +18,8 @@
     "deploy:firestore": "firebase deploy --only firestore:rules,firestore:indexes",
     "check": "node scripts/seed.js --check",
     "create-admin": "node scripts/create-admin.js",
-    "create-admin:emulator": "node scripts/create-admin.js --emulator"
+    "create-admin:emulator": "node scripts/create-admin.js --emulator",
+    "deploy:functions": "firebase deploy --only functions"
   },
   "dependencies": {
     "bcryptjs": "~3.0.3",
@@ -28,7 +29,8 @@
     "firebase-admin": "~14.5.0",
     "helmet": "~8.3.0",
     "jose": "~6.2.16",
-    "zod": "~4.6.7"
+    "zod": "~4.6.7",
+    "firebase-functions": "~7.4.0"
   },
   "devDependencies": {
     "@types/cookie-parser": "~1.4.10",
@@ -38,5 +40,6 @@
     "tsx": "~4.23.15",
     "typescript": "~7.0.2",
     "firebase-tools": "~15.35.0"
-  }
+  },
+  "main": "dist/function.js"
 }
