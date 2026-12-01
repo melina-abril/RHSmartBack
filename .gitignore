@@ -1,8 +1,4 @@
 node_modules
-*.log
-.firebase
-firebase-debug.log*
-firestore-debug.log*
-ui-debug.log*
-service-account*.json
+dist
 .env
+*.log

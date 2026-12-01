@@ -1,27 +1,37 @@
-# RH Smart · API — Firestore
+# RH Smart · API
 
-Base Cloud Firestore compartida por la API de RH Smart. Esta estructura inicial todavía no incluye colecciones ni datos de funcionalidades. Las reglas deniegan el acceso directo; el backend utiliza el SDK de administración.
+API compartida para Gestión de RR.HH y el Portal del colaborador.
 
 ## Requisitos
 
-- Node.js 24 o posterior y npm.
-- Para desplegar en un proyecto real, acceso a Firebase y credenciales autorizadas.
+- Node.js 24 o superior.
+- Cloud Firestore disponible. Para desarrollo, levanta el emulador siguiendo el README de la capa database.
 
-## Emulador local
+## Configuración
+
+Consulta `.env.example` para las variables de conexión a Firestore y de sesión que lee la aplicación. `PORT` tiene como valor predeterminado `8080`. Configura el origen del frontend mediante `FRONT_URL` según el ejemplo de entorno.
+
+En producción, configura `NODE_ENV=production` y un `JWT_SECRET` obligatorio de al menos 32 caracteres aleatorios. No incluyas secretos en el repositorio.
+
+## Arranque
 
 ```sh
 npm install
-npm run emulator
+npm run dev
 ```
 
-El emulador de Firestore escucha en `127.0.0.1:8085` y su panel está en `http://127.0.0.1:4005`. Cuando se hayan generado scripts de carga, ejecútalos en otra terminal con `npm run seed:emulator`. También puedes comprobarlos con `npm run test:seeds`. El runner aplica los scripts versionados en orden y registra los aplicados en `_seedHistory`.
+Para compilar y ejecutar:
 
-## Proyecto real
+```sh
+npm run build
+npm start
+```
 
-Configura `FIREBASE_PROJECT_ID` y `GOOGLE_APPLICATION_CREDENTIALS` con el identificador del proyecto y la ruta a un archivo de credenciales autorizado. Tras generar los scripts de carga, ejecuta `npm run seed`. Para desplegar las reglas y los índices, ejecuta `npm run deploy:firestore`.
+## Endpoints disponibles
 
-Cuando exista el esquema de usuarios, crea el administrador inicial con `npm run create-admin -- --email=admin@example.com --name="Administrador" --role=<ROL_ADMINISTRADOR>`, sustituyendo el correo y el código de rol por los aprobados para el entorno. Define `ADMIN_PASSWORD` antes de ejecutarlo o guarda la contraseña aleatoria que el comando muestra una sola vez. Para restablecerla, repite el comando con `--reset`. En el emulador, utiliza `npm run create-admin:emulator --` con los mismos argumentos.
+- `GET /api/health`: estado de la API.
+- `POST /api/auth/login`: inicio de sesión.
+- `POST /api/auth/logout`: cierre de sesión.
+- `GET /api/auth/me`: usuario de la sesión actual.
 
-## Colecciones y scripts
-
-Todavía no hay colecciones ni scripts de carga. Los pasos posteriores documentarán cada colección en `docs/collections/` y agregarán sus scripts versionados en `firestore/seeds/`. Los índices compuestos se incorporarán a `firestore.indexes.json` según las consultas de esas colecciones.
+Los módulos de negocio se incorporarán en generaciones posteriores. Consulta el README de la capa database para crear el primer usuario; esta estructura no carga usuarios de ejemplo.
