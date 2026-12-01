@@ -1,3 +1,4 @@
+import { Timestamp } from 'firebase-admin/firestore';
 import { newId } from '../../shared/db/db-utils.js';
 import { NotFoundError, ValidationError } from '../../shared/errors/http-errors.js';
 import { technicalProfileRepository, type TechnicalQualification } from './technical-profile.repository.js';
@@ -35,11 +36,11 @@ export const technicalProfileService = {
   async createMyQualification(request: QualificationRequest, userId: string): Promise<QualificationResponse> {
     const base64 = request.document.base64;
     if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64)) {
-      throw new ValidationError('Adjunta un archivo PDF, JPG o PNG.');
+      throw new ValidationError({ document: ['Adjunta un archivo PDF, JPG o PNG.'] });
     }
     const bytes = Buffer.from(base64, 'base64');
     if (bytes.length === 0 || bytes.length > 5 * 1024 * 1024 || !supportedDocument(bytes, request.document.contentType)) {
-      throw new ValidationError('Adjunta un archivo PDF, JPG o PNG de hasta 5 MB.');
+      throw new ValidationError({ document: ['Adjunta un archivo PDF, JPG o PNG de hasta 5 MB.'] });
     }
     const extension = request.document.name.toLowerCase();
     const matchesExtension = request.document.contentType === 'application/pdf'
@@ -47,7 +48,7 @@ export const technicalProfileService = {
       : request.document.contentType === 'image/jpeg'
         ? extension.endsWith('.jpg') || extension.endsWith('.jpeg')
         : extension.endsWith('.png');
-    if (!matchesExtension) throw new ValidationError('Adjunta un archivo PDF, JPG o PNG.');
+    if (!matchesExtension) throw new ValidationError({ document: ['Adjunta un archivo PDF, JPG o PNG.'] });
 
     const scope = await technicalProfileRepository.resolveScope(userId);
     const record = await technicalProfileRepository.insert(scope, newId(), {
